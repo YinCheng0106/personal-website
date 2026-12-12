@@ -1,4 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
+import { toHast } from "mdast-util-to-hast";
 import { readFileSync } from "node:fs";
 
 import GitHubReadmeView, {
@@ -175,6 +176,34 @@ Read the [setup guide](docs/setup.md).
     expect(html).toContain("checked");
     expect(html).toContain("<del>removed</del>");
     expect(html).toContain('<code class="language-ts">');
+  });
+
+  test("keeps only the first language token when converting a code node to HAST", () => {
+    const tree = toHast({ type: "code", lang: "ts example", value: "sample" });
+
+    expect(tree).toMatchObject({
+      tagName: "pre",
+      children: [
+        { tagName: "code", properties: { className: ["language-ts"] } },
+      ],
+    });
+  });
+
+  // GHSA-4fh9-h7wg-q85m: character references are decoded before conversion.
+  test.each(["&#x20;", "&#9;"])(
+    "does not turn %s in a fence language into a separate CSS class",
+    (separator) => {
+      const html = render(makeReadme(`~~~ts${separator}example\nsample\n~~~`));
+
+      expect(html).toBe('<pre><code class="language-ts">sample\n</code></pre>');
+    },
+  );
+
+  test("preserves punctuation in language names and unlabelled code fences", () => {
+    const html = render(makeReadme("~~~c++\nsample\n~~~\n\n~~~\nplain\n~~~"));
+
+    expect(html).toContain('<pre><code class="language-c++">sample\n</code></pre>');
+    expect(html).toContain("<pre><code>plain\n</code></pre>");
   });
 
   test("keeps table semantics, alignment, links and code inside a named keyboard scroll region", () => {
