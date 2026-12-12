@@ -12,7 +12,6 @@ type Mode = "speed" | "average";
 
 export default function NotFound() {
   const [mode, setMode] = useState<Mode | null>(null);
-  const [errorCode, setErrorCode] = useState(0);
   const [displayText, setDisplayText] = useState("");
 
   const modeData = {
@@ -31,9 +30,11 @@ export default function NotFound() {
   const current = mode ? modeData[mode] : modeData.speed;
 
   useEffect(() => {
-    const initialMode: Mode = Math.random() > 0.5 ? "speed" : "average";
-    setMode(initialMode);
-    setErrorCode(modeData[initialMode].value);
+    // Keep the initial render deterministic and start NumberFlow from zero.
+    const frame = requestAnimationFrame(() => {
+      setMode(Math.random() > 0.5 ? "speed" : "average");
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
@@ -42,12 +43,6 @@ export default function NotFound() {
       document.body.style.overflow = "auto";
     };
   }, []);
-
-  useEffect(() => {
-    setTimeout(() => {
-      setErrorCode(current.value);
-    }, 100);
-  }, [current.value]);
 
   useEffect(() => {
     let i = 0;
@@ -72,7 +67,7 @@ export default function NotFound() {
           className={`${notoSerifTC.className} text-8xl font-bold text-red-600 sm:text-9xl dark:text-red-500`}
         >
           <NumberFlow
-            value={errorCode}
+            value={mode ? current.value : 0}
             format={
               mode === "average"
                 ? { minimumFractionDigits: 3, maximumFractionDigits: 3 }
