@@ -68,7 +68,8 @@ const nextConfig = {
       "./src/contents/case-studies/yinla-bot.mdx",
     ],
   },
-  serverExternalPackages: ["@takumi-rs/core"], 
+  // Load Takumi in Node so Turbopack does not trace the WASM fallback across node_modules.
+  serverExternalPackages: ["@takumi-rs/core", "takumi-js"],
 };
 
 export default nextConfig;
