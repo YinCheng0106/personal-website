@@ -27,7 +27,24 @@ const nextConfig = {
   },
   pageExtensions: ["js", "jsx", "ts", "tsx", "md", "mdx"],
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "**" }],
+    // GitHub's public contributors API returns user and integration avatars.
+    remotePatterns: ["/u/*", "/in/*"].map((pathname) => ({
+      protocol: "https",
+      hostname: "avatars.githubusercontent.com",
+      port: "",
+      pathname,
+      search: "?v=4",
+    })),
+    localPatterns: [
+      "/me/avatar.jpg",
+      "/projects/yinla-bot/logo.png",
+      "/roadmap/exptech-studio.png",
+      "/roadmap/pu_banner.png",
+    ].map((pathname) => ({ pathname, search: "" })),
+    maximumRedirects: 0,
+    maximumResponseBody: 2 * 1024 * 1024,
+    dangerouslyAllowLocalIP: false,
+    dangerouslyAllowSVG: false,
   },
   output: "standalone",
   // Literal allowlisted content only; needed by SSR readers and gated links.
@@ -51,7 +68,8 @@ const nextConfig = {
       "./src/contents/case-studies/yinla-bot.mdx",
     ],
   },
-  serverExternalPackages: ["@takumi-rs/core"], 
+  // Load Takumi in Node so Turbopack does not trace the WASM fallback across node_modules.
+  serverExternalPackages: ["@takumi-rs/core", "takumi-js"],
 };
 
 export default nextConfig;
