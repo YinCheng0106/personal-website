@@ -1,11 +1,13 @@
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
 import type { ProjectV2 } from "@/lib/project-v2";
 import { projects } from "@/lib/projects";
 
 mock.module("server-only", () => ({}));
-const { getProjectGitHubSummary, getProjectGitHubDetails } = await import(
-  "@/lib/github"
-);
+const {
+  getProjectGitHubSummary,
+  getProjectGitHubSummaries,
+  getProjectGitHubDetails,
+} = await import("@/lib/github");
 
 const summary = async (...args: Parameters<typeof getProjectGitHubSummary>) =>
   (await getProjectGitHubSummary(...args)).data;
@@ -144,9 +146,11 @@ describe("public GitHub summaries", () => {
   test("keeps failure categories server-side and handles malformed optional URLs", async () => {
     for (const read of [getProjectGitHubSummary, getProjectGitHubDetails]) {
       for (const [input, status] of [
-        [new Response(null, { status: 403 }), "restricted"],
+        [new Response(null, { status: 401 }), "authorization"],
+        [new Response(null, { status: 403 }), "authorization"],
+        [new Response(null, { status: 404 }), "restricted"],
         [{ ...metadata, private: true }, "restricted"],
-        [new Response(null, { status: 503 }), "unavailable"],
+        [new Response(null, { status: 503 }), "upstream"],
         [new Response("{"), "malformed"],
         [{ visibility: "public" }, "malformed"],
       ] as const) {
@@ -400,6 +404,304 @@ describe("public GitHub details", () => {
           ? new Response(null, { status: next.status })
           : next;
       expect(await summary(project, fetcher)).toBeNull();
+    }
+  });
+});
+
+describe("GitHub reliability", () => {
+  const featured = projects.filter((p) => p.presentation.featured);
+
+  test("bounds cold homepage concurrency and preserves input order and partial results", async () => {
+    let active = 0,
+      peak = 0;
+    const calls: string[] = [];
+    const results = await getProjectGitHubSummaries(featured, async (input) => {
+      const n = calls.push(input);
+      peak = Math.max(peak, ++active);
+      await Bun.sleep(n === 1 ? 30 : 1);
+      active--;
+      if (n === 2) throw Error(hidden);
+      return Response.json({ ...metadata, forks_count: n });
+    });
+    expect(peak).toBe(2);
+    expect(calls).toHaveLength(4);
+    expect(new Set(calls).size).toBe(4);
+    expect(results.map((r) => r.data?.forks)).toEqual([1, undefined, 3, 4]);
+    expect(results[1]).toEqual({ status: "network", data: null });
+  });
+
+  test("includes queue wait in both budgets and aborts slow headers and bodies", async () => {
+    const start = performance.now();
+    const aborted: number[] = [];
+    let active = 0;
+    const slow: Parameters<typeof details>[1] = async (input, init) => {
+      const signal = init!.signal!;
+      active++;
+      function abort(reject: (err: Error) => void) {
+        signal.addEventListener(
+          "abort",
+          () => {
+            active--;
+            aborted.push(performance.now() - start);
+            reject(Error(hidden));
+          },
+          { once: true },
+        );
+      }
+      if (input.endsWith("/releases") || input.endsWith("/readme")) {
+        return new Response(
+          new ReadableStream({
+            start(c) {
+              c.enqueue(new TextEncoder().encode("{"));
+              abort((err) => c.error(err));
+            },
+          }),
+        );
+      }
+      return new Promise((_, reject) => abort(reject));
+    };
+    const home = getProjectGitHubSummaries(featured, slow).then((rows) => {
+      expect(rows.map((r) => r.status)).toEqual(Array(4).fill("timeout"));
+      expect(performance.now() - start).toBeLessThan(3500);
+    });
+    const detail = await details(project, async (input, init) => {
+      if (input === url) {
+        await Bun.sleep(250);
+        return Response.json(metadata);
+      }
+      return slow(input, init);
+    });
+    await home;
+    expect(detail?.stars).toBe(0);
+    expect(detail?.readme).toBeNull();
+    expect(aborted).toHaveLength(8);
+    expect(active).toBe(0);
+    expect(aborted[0]).toBeGreaterThanOrEqual(2450);
+    expect(aborted.at(-1)).toBeGreaterThanOrEqual(4900);
+    expect(aborted.at(-1)).toBeLessThan(5500);
+  }, 7000);
+
+  test("settles even when the transport ignores abort, and never dispatches expired work", async () => {
+    let calls = 0;
+    const fetcher = async () => {
+      calls++;
+      await Bun.sleep(200);
+      return Response.json(metadata);
+    };
+    const deadline = performance.now() + 30;
+    expect(
+      (await getProjectGitHubSummary(project, fetcher, deadline)).status,
+    ).toBe("timeout");
+    expect(
+      (await getProjectGitHubSummary(project, fetcher, deadline)).status,
+    ).toBe("timeout");
+    expect(calls).toBe(1);
+    await Bun.sleep(220);
+  });
+
+  test("a failed optional body does not drop successful siblings", async () => {
+    const f = fixture();
+    f.responses[url + "/languages"] = new Response(
+      new ReadableStream({
+        start(c) {
+          c.error(Error(hidden));
+        },
+      }),
+    );
+    const result = await details(project, f.fetcher);
+    expect(result?.languages).toBeNull();
+    expect(result?.contributors).toEqual([publicUser]);
+    expect(result?.readme).toEqual(readme);
+    expect(result?.release?.name).toBe(published.name);
+  });
+
+  test("logs only timing and bounded categories once during an outage", async () => {
+    const warnings = spyOn(console, "warn").mockImplementation(() => {});
+    const clock = spyOn(Date, "now").mockReturnValue(Date.now() + 120000);
+    const original = process.env.GITHUB_TOKEN;
+    try {
+      process.env.GITHUB_TOKEN = hidden;
+      const result = await getProjectGitHubSummaries(featured, async () => {
+        throw Error(hidden);
+      });
+      expect(warnings.mock.calls).toEqual([
+        [
+          "github.request",
+          {
+            section: "summary",
+            status: "network",
+            elapsedMs: expect.any(Number),
+          },
+        ],
+      ]);
+      expect(JSON.stringify(result)).not.toContain(hidden);
+    } finally {
+      clock.mockRestore();
+      warnings.mockRestore();
+      if (original === undefined) delete process.env.GITHUB_TOKEN;
+      else process.env.GITHUB_TOKEN = original;
+    }
+  });
+
+  test("classifies limits conservatively and observes the longest applicable deadline", async () => {
+    const base = 1_600_000_000_000;
+    let now = base;
+    const clock = spyOn(Date, "now").mockImplementation(() => now);
+    const original = process.env.GITHUB_TOKEN;
+    const reset = "x-ratelimit-reset",
+      left = "x-ratelimit-remaining",
+      retry = "retry-after";
+    const secondary = "You have exceeded a secondary rate limit.";
+    const cases: [
+      number,
+      Record<string, string>,
+      string,
+      "authorization" | "primary-limit" | "secondary-limit",
+      number,
+    ][] = [
+      [
+        403,
+        { [left]: "12", [reset]: "1600000300" },
+        "Forbidden",
+        "authorization",
+        0,
+      ],
+      [403, { [left]: "", [retry]: "-1" }, "Access denied", "authorization", 0],
+      [403, {}, "x".repeat(4096) + secondary, "authorization", 0],
+      [403, {}, secondary, "secondary-limit", 60],
+      [403, {}, "API rate limit exceeded for user", "primary-limit", 60],
+      [
+        403,
+        { [retry]: "10", [left]: "2", [reset]: "1600000300" },
+        "",
+        "secondary-limit",
+        10,
+      ],
+      [
+        403,
+        { [left]: "0", [retry]: "10", [reset]: "1600000100" },
+        "",
+        "primary-limit",
+        100,
+      ],
+      [
+        429,
+        { [left]: "0", [retry]: "120", [reset]: "1600000100" },
+        "",
+        "primary-limit",
+        120,
+      ],
+      [
+        429,
+        { [retry]: new Date(base + 90000).toUTCString() },
+        "",
+        "secondary-limit",
+        90,
+      ],
+      [
+        429,
+        { [left]: "0", [reset]: "1599999999", [retry]: "0" },
+        "",
+        "primary-limit",
+        60,
+      ],
+      [
+        429,
+        { [retry]: "9999999999999999999999", [reset]: "1.1" },
+        "",
+        "secondary-limit",
+        60,
+      ],
+      [
+        429,
+        { [retry]: "12abc", [left]: "-1", [reset]: "NaN" },
+        "",
+        "secondary-limit",
+        60,
+      ],
+      [429, {}, "", "secondary-limit", 60],
+      [429, { [reset]: "1600000005" }, "", "secondary-limit", 60],
+      [429, { [reset]: "1600000120" }, "", "secondary-limit", 120],
+      [403, { [left]: "0", [reset]: "1600000005" }, "", "primary-limit", 5],
+    ];
+    try {
+      for (const [
+        index,
+        [status, headers, message, category, seconds],
+      ] of cases.entries()) {
+        process.env.GITHUB_TOKEN = "fixture-policy";
+        now = base + index * 200000;
+        const adjusted = { ...headers };
+        if (adjusted[reset] && /^\d+$/.test(adjusted[reset]))
+          adjusted[reset] = String(Number(adjusted[reset]) + index * 200);
+        if (adjusted[retry]?.endsWith("GMT"))
+          adjusted[retry] = new Date(now + 90000).toUTCString();
+        let calls = 0;
+        const read = () =>
+          getProjectGitHubSummary(project, async () => {
+            if (++calls === 1)
+              return Response.json({ message }, { status, headers: adjusted });
+            return Response.json(metadata);
+          });
+        expect((await read()).status).toBe(category);
+        if (seconds) {
+          now += seconds * 1000 - 1;
+          expect((await read()).status).toBe(category);
+          expect(calls).toBe(1);
+          now++;
+        }
+        expect((await read()).status).toBe("ok");
+        expect(calls).toBe(2);
+      }
+    } finally {
+      clock.mockRestore();
+      if (original === undefined) delete process.env.GITHUB_TOKEN;
+      else process.env.GITHUB_TOKEN = original;
+    }
+  });
+
+  test("does not shorten racing limits, dispatch queued reads, or mix credential scopes", async () => {
+    let now = 1_650_000_000_000;
+    const clock = spyOn(Date, "now").mockImplementation(() => now);
+    const original = process.env.GITHUB_TOKEN;
+    const calls: string[] = [];
+    const limited: Parameters<typeof details>[1] = async (input, init) => {
+      calls.push(input);
+      if (input === url && init?.cache === "no-store")
+        return Response.json(metadata);
+      if (calls.length === 2) await Bun.sleep(10);
+      return new Response(null, {
+        status: 429,
+        headers: { "Retry-After": calls.length === 1 ? "120" : "10" },
+      });
+    };
+    try {
+      process.env.GITHUB_TOKEN = "fixture-a";
+      await getProjectGitHubSummaries(featured, limited);
+      expect(calls).toHaveLength(2);
+      now += 11000;
+      expect(await details(project, limited)).toBeNull();
+      expect(calls).toHaveLength(2);
+      process.env.GITHUB_TOKEN = "fixture-b";
+      const f = fixture();
+      expect((await details(project, f.fetcher))?.readme).toEqual(readme);
+      calls.length = 0;
+      expect((await details(project, limited))?.stars).toBe(0);
+      expect(calls).toEqual([url, url + "/releases", url + "/languages"]);
+      calls.length = 0;
+      expect((await details(project, limited))?.stars).toBe(0);
+      expect(calls).toEqual([url]);
+      delete process.env.GITHUB_TOKEN;
+      expect(await summary(project, limited)).toBeNull();
+      expect(calls).toEqual([url]);
+      now += 120000;
+      expect((await details(project, fixture().fetcher))?.readme).toEqual(
+        readme,
+      );
+    } finally {
+      clock.mockRestore();
+      if (original === undefined) delete process.env.GITHUB_TOKEN;
+      else process.env.GITHUB_TOKEN = original;
     }
   });
 });
