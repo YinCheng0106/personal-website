@@ -417,11 +417,20 @@ describe("GitHub README API failures", () => {
   });
 
   test("handles missing files and rate limiting as unavailable README data", async () => {
-    for (const status of [404, 403, 429]) {
-      const readme = await getRepoREADME("YINLA-TEAM/YINLA", async () =>
-        new Response(null, { status }),
-      );
-      expect(readme).toBeNull();
+    // Let this anonymous cooldown expire before the next independent fixture.
+    const clock = spyOn(Date, "now").mockReturnValue(1_500_000_000_000);
+    const calls: number[] = [];
+    try {
+      for (const status of [404, 403, 429]) {
+        const readme = await getRepoREADME("YINLA-TEAM/YINLA", async () => {
+          calls.push(status);
+          return new Response(null, { status });
+        });
+        expect(readme).toBeNull();
+      }
+      expect(calls).toEqual([404, 403, 429]);
+    } finally {
+      clock.mockRestore();
     }
   });
 

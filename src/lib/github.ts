@@ -6,14 +6,30 @@ import {
   isGitHubReadme,
   type GitHubReadme,
 } from "@/lib/github-readme";
+import { request, type GitHubFetch, type Result } from "@/lib/github-request";
 import type { GitHubSummary } from "@/lib/github-types";
 import type { ProjectV2 } from "@/lib/project-v2";
 import { getPrimaryRepository } from "@/lib/projects";
 
-type GitHubFetch = (
-  input: string,
-  init?: RequestInit & { next?: { revalidate: number } },
-) => Promise<Response>;
+const homeMs = 3000;
+const detailMs = 5000;
+
+// Two workers per render. No process-wide queue or timers for waiting items.
+async function inPairs<T, U>(
+  items: readonly T[],
+  read: (item: T) => Promise<U>,
+) {
+  const results: U[] = [];
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await read(items[index]);
+    }
+  }
+  await Promise.all([worker(), worker()]);
+  return results;
+}
 
 const count = z.int().nonnegative().optional().catch(undefined);
 const text = z.string().trim().min(1);
@@ -70,54 +86,12 @@ const contributor = z.object({
 });
 const languageBytes = z.record(text, z.int().positive());
 
-type Failure = "restricted" | "malformed" | "unavailable";
-type Result<T> = { status: "ok"; data: T } | { status: Failure; data: null };
-
-type Section = "releases" | "languages" | "contributors" | "readme";
-
-async function request(
-  fetcher: GitHubFetch,
-  repo: string,
-  section: Section | "summary" | "detail",
-): Promise<Result<unknown>> {
-  const metadata = section === "summary" || section === "detail";
-  const headers: Record<string, string> = {
-    Accept: "application/vnd.github+json",
-  };
-  // Optional sections must remain public even if visibility changes mid-request.
-  if (metadata && process.env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  }
-
-  try {
-    const url = `https://api.github.com/repos/${repo}${metadata ? "" : "/" + section}`;
-    const response = await fetcher(url, {
-      headers,
-      redirect: "error",
-      ...(section === "detail"
-        ? { cache: "no-store" }
-        : { next: { revalidate: section === "contributors" ? 3600 : 300 } }),
-    });
-    if (response.status === 401 || response.status === 403) {
-      return { status: "restricted", data: null };
-    }
-    if (!response.ok) return { status: "unavailable", data: null };
-    try {
-      return { status: "ok", data: await response.json() };
-    } catch {
-      return { status: "malformed", data: null };
-    }
-  } catch {
-    // Never log request headers, upstream bodies or transport errors.
-    return { status: "unavailable", data: null };
-  }
-}
-
 async function publicRepository<T>(
   project: ProjectV2,
   section: "summary" | "detail",
   schema: z.ZodType<T>,
   fetcher: GitHubFetch,
+  deadline: number,
 ): Promise<Result<{ repo: string; metadata: T }>> {
   if (
     project.publicationStatus !== "published" &&
@@ -127,7 +101,7 @@ async function publicRepository<T>(
   }
   const repo = getPrimaryRepository(project)?.repository;
   if (!repo) return { status: "unavailable", data: null };
-  const result = await request(fetcher, repo, section);
+  const result = await request(fetcher, repo, section, deadline);
   if (result.status !== "ok") return result;
   const access = visibility.safeParse(result.data);
   if (!access.success) return { status: "malformed", data: null };
@@ -148,11 +122,28 @@ function counts(data: z.infer<typeof summary>): GitHubSummary {
   };
 }
 
+export function getProjectGitHubSummaries(
+  projects: readonly ProjectV2[],
+  fetcher: GitHubFetch = fetch,
+) {
+  const deadline = performance.now() + homeMs;
+  return inPairs(projects, (project) =>
+    getProjectGitHubSummary(project, fetcher, deadline),
+  );
+}
+
 export async function getProjectGitHubSummary(
   project: ProjectV2,
   fetcher: GitHubFetch = fetch,
+  deadline = performance.now() + homeMs,
 ): Promise<Result<GitHubSummary>> {
-  const result = await publicRepository(project, "summary", summary, fetcher);
+  const result = await publicRepository(
+    project,
+    "summary",
+    summary,
+    fetcher,
+    deadline,
+  );
   if (result.status !== "ok") return result;
   const stats = counts(result.data.metadata);
   if (stats.stars === undefined && stats.forks === undefined) {
@@ -213,15 +204,20 @@ export async function getProjectGitHubDetails(
   fetcher: GitHubFetch = fetch,
 ) {
   // Never use cached summary data as permission to read detail sections.
-  const result = await publicRepository(project, "detail", repository, fetcher);
+  const deadline = performance.now() + detailMs;
+  const result = await publicRepository(
+    project,
+    "detail",
+    repository,
+    fetcher,
+    deadline,
+  );
   if (result.status !== "ok") return result;
   const { repo, metadata: data } = result.data;
-  const [releases, languages, users, file] = await Promise.all([
-    request(fetcher, repo, "releases"),
-    request(fetcher, repo, "languages"),
-    request(fetcher, repo, "contributors"),
-    request(fetcher, repo, "readme"),
-  ]);
+  const [releases, languages, users, file] = await inPairs(
+    ["releases", "languages", "contributors", "readme"] as const,
+    (section) => request(fetcher, repo, section, deadline),
+  );
   const bytes = languageBytes.safeParse(languages.data);
   return {
     status: "ok" as const,
