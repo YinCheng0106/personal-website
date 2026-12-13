@@ -301,17 +301,19 @@ export default async function ProjectPage({ params }: Props) {
                   rel="noopener noreferrer"
                   className="link-accent flex min-w-0 max-w-full flex-wrap items-center gap-2"
                 >
-                  <Image
-                    src={contributor.avatar_url}
-                    alt={contributor.login}
-                    width={32}
-                    height={32}
-                    className={
-                      contributor.type === "User"
-                        ? "shrink-0 rounded-full"
-                        : "shrink-0 rounded-sm"
-                    }
-                  />
+                  {contributor.avatar_url && (
+                    <Image
+                      src={contributor.avatar_url}
+                      alt={contributor.login}
+                      width={32}
+                      height={32}
+                      className={
+                        contributor.type === "User"
+                          ? "shrink-0 rounded-full"
+                          : "shrink-0 rounded-sm"
+                      }
+                    />
+                  )}
                   <span className="min-w-0 max-w-full font-bold [overflow-wrap:anywhere]">
                     {contributor.login}
                   </span>

@@ -46,12 +46,15 @@ const published = {
   body: hidden,
   upload_url: hidden,
 };
-const user = {
+const publicUser = {
   id: 1,
   login: "user",
   type: "User",
   avatar_url: "https://avatars.githubusercontent.com/u/1?v=4",
   html_url: "https://github.com/user",
+};
+const user = {
+  ...publicUser,
   node_id: hidden,
   events_url: hidden,
 };
@@ -214,15 +217,7 @@ describe("public GitHub details", () => {
       license: { key: "mit", spdx_id: "MIT" },
       readme,
       languages: { TypeScript: 8, Rust: 2 },
-      contributors: [
-        {
-          id: 1,
-          login: user.login,
-          type: "User",
-          html_url: user.html_url,
-          avatar_url: user.avatar_url,
-        },
-      ],
+      contributors: [publicUser],
       release: {
         name: published.name,
         html_url: published.html_url,
@@ -269,6 +264,63 @@ describe("public GitHub details", () => {
     });
     expect(JSON.stringify(d)).not.toContain(hidden);
   });
+  test("keeps identities and order when only some avatars are approved", async () => {
+    const f = fixture();
+    const integration = {
+      id: 2,
+      login: "helper[bot]",
+      type: "Bot",
+      html_url: "https://github.com/apps/helper",
+      avatar_url: "https://avatars.githubusercontent.com/in/2?v=4",
+    };
+    const rejected = [
+      undefined,
+      null,
+      123,
+      "broken",
+      user.avatar_url + "&size=32",
+      "https://example.com/u/1?v=4",
+      "http://avatars.githubusercontent.com/u/1?v=4",
+      "https://avatars.githubusercontent.com:8443/u/1?v=4",
+    ].map((avatar_url, index) => ({
+      id: index + 3,
+      login: `member-${index}`,
+      type: "User",
+      html_url: `https://github.com/member-${index}`,
+      avatar_url,
+    }));
+    f.responses[url + "/contributors"] = [
+      user,
+      ...rejected,
+      { ...user, id: 0 },
+      integration,
+    ];
+    expect((await details(project, f.fetcher))?.contributors).toEqual([
+      publicUser,
+      ...rejected.map((member) => ({ ...member, avatar_url: null })),
+      integration,
+    ]);
+  });
+  test("distinguishes empty contributors from unavailable or invalid identities", async () => {
+    const f = fixture();
+    for (const response of [
+      new Response(null, { status: 503 }),
+      {},
+      [
+        { ...user, id: -1 },
+        { ...user, login: " " },
+        { ...user, type: null },
+        { ...user, html_url: "https://example.com/user" },
+        { ...user, html_url: "https://github.com/user?tab=repositories" },
+        { ...user, html_url: "http://github.com/user" },
+      ],
+    ]) {
+      f.responses[url + "/contributors"] = response;
+      expect((await details(project, f.fetcher))?.contributors).toBeNull();
+    }
+    f.responses[url + "/contributors"] = [];
+    expect((await details(project, f.fetcher))?.contributors).toEqual([]);
+  });
   test("keeps public counts when optional data is unavailable or malformed", async () => {
     const f = fixture({
       ...metadata,
@@ -290,12 +342,10 @@ describe("public GitHub details", () => {
       license: null,
       homepage: null,
       release: null,
-      contributors: null,
+      contributors: [{ ...publicUser, avatar_url: null }],
       languages: null,
       readme: null,
     });
-    f.responses[url + "/contributors"] = [];
-    expect((await details(project, f.fetcher))?.contributors).toEqual([]);
   });
   test("rechecks access and keeps optional sections anonymous with their own TTLs", async () => {
     const policies: unknown[] = [];
