@@ -6,11 +6,11 @@ import { Icon } from "@iconify-icon/react";
 import { formatDistance } from "date-fns";
 import { zhTW } from "date-fns/locale";
 
-import { getProjectGitHubStats, Contributor } from "@/lib/github";
+import { typeIcon } from "@/lib/project-icons";
+import { getProjectGitHubDetails } from "@/lib/github";
 import {
   getProjectBySlug,
   getProjectRobotsMetadata,
-  typeIcon,
 } from "@/lib/projects";
 
 import { Badge } from "@/components/ui/badge";
@@ -78,8 +78,8 @@ export default async function ProjectPage({ params }: Props) {
     return notFound();
   }
 
-  const [githubStats, caseStudy] = await Promise.all([
-    getProjectGitHubStats(project),
+  const [{ data: githubStats }, caseStudy] = await Promise.all([
+    getProjectGitHubDetails(project),
     getPublicCaseStudy(project.id),
   ]);
 
@@ -147,7 +147,7 @@ export default async function ProjectPage({ params }: Props) {
                   )}
                 </Link>
               ))}
-              {githubStats?.license?.name && (
+              {githubStats?.license && (
                 <div className="text-muted-foreground flex min-w-0 max-w-full items-center gap-1">
                   <Link
                     href={
@@ -208,11 +208,7 @@ export default async function ProjectPage({ params }: Props) {
           <div className="flex flex-col gap-2 py-4">
             <h2 className="text-lg font-semibold">簡介</h2>
             <div className="mt-2 flex flex-wrap gap-2">
-              {project.summary
-                ? <p>{project.summary}</p>
-                : githubStats?.github_description
-                  ? <p>{githubStats.github_description}</p>
-                  : <p className="text-muted-foreground">無簡介</p>}
+              <p>{project.summary}</p>
             </div>
           </div>
 
@@ -253,9 +249,9 @@ export default async function ProjectPage({ params }: Props) {
           <div className="flex flex-col gap-2 py-4">
             <h2 className="text-lg font-semibold">版本</h2>
             <div className="mt-2 flex flex-wrap">
-              {githubStats?.releases?.[0] ? (
+              {githubStats?.release ? (
                 <Link
-                  href={githubStats.releases[0].html_url}
+                  href={githubStats.release.html_url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group link-accent"
@@ -268,11 +264,12 @@ export default async function ProjectPage({ params }: Props) {
                     />
                     <div className="flex flex-col items-start">
                       <span className="text-base font-bold">
-                        {githubStats.releases[0].name}
+                        {githubStats.release.name}
+                        {githubStats.release.prerelease && "（預發布）"}
                       </span>
                       <span className="group-hover:text-accent link text-muted-foreground text-xs">
                         {formatDistance(
-                          new Date(githubStats.releases[0].published_at),
+                          new Date(githubStats.release.published_at),
                           new Date(),
                           { addSuffix: true, locale: zhTW },
                         )}
@@ -289,12 +286,14 @@ export default async function ProjectPage({ params }: Props) {
           <div className="flex flex-col gap-2 py-4">
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-semibold">貢獻者</h2>
-              <Badge variant="outline" className="px-2">
-                {githubStats?.contributors?.length || 0}
-              </Badge>
+              {githubStats?.contributors && (
+                <Badge variant="outline" className="px-2">
+                  {githubStats.contributors.length}
+                </Badge>
+              )}
             </div>
             <div className="mt-2 flex flex-col flex-wrap gap-2">
-              {githubStats?.contributors?.map((contributor: Contributor) => (
+              {githubStats?.contributors?.map((contributor) => (
                 <Link
                   key={contributor.id}
                   href={contributor.html_url}

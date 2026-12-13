@@ -1,6 +1,6 @@
 import { ProjectCard } from "@/components/app/projectCard";
 import { projects } from "@/lib/projects";
-import { getProjectGitHubStats } from "@/lib/github";
+import { getProjectGitHubSummary } from "@/lib/github";
 import { SectionTitle } from "@/components/app/sectionTitle";
 
 export async function ProjectSection() {
@@ -8,8 +8,10 @@ export async function ProjectSection() {
     projects
       .filter((project) => project.presentation.featured)
       .map(async (project) => {
-        const stats = await getProjectGitHubStats(project);
-        return { project, stats };
+        const { data: stats } = await getProjectGitHubSummary(project);
+        const { slug, title, summary, presentation } = project;
+        const { featured, language } = presentation;
+        return { project: { slug, title, summary, featured, language }, stats };
       }),
   );
 

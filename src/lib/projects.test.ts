@@ -1,6 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 
-import { getProjectGitHubStats } from "@/lib/github";
 import { projectV2s } from "@/lib/project-v2-data";
 import { validateProjectV2s, type ProjectV2 } from "@/lib/project-v2";
 import {
@@ -10,6 +9,9 @@ import {
   getProjectRobotsMetadata,
   projects,
 } from "@/lib/projects";
+
+mock.module("server-only", () => ({}));
+const { getProjectGitHubDetails } = await import("@/lib/github");
 
 const legacySlugs = [
   "personal-website",
@@ -189,7 +191,7 @@ describe("Project v2 portfolio integration", () => {
       ["yinla-bot", "YINLA-TEAM/YINLA"],
     ]) {
       const project = getProjectBySlug(slug)!;
-      const stats = await getProjectGitHubStats(
+      const { data: stats } = await getProjectGitHubDetails(
         project,
         async () => new Response(null, { status: 503 }),
       );

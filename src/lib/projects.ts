@@ -3,16 +3,6 @@ import type { ProjectV2 } from "@/lib/project-v2";
 
 export type { ProjectV2 as Project } from "@/lib/project-v2";
 
-export const typeIcon: Record<string, string> = {
-  website: "mdi:world-wide-web",
-  bot: "mdi:robot-outline",
-  app: "mdi:cellphone-iphone",
-  tools: "mdi:tools",
-  library: "mdi:library-books",
-  package: "mdi:package-variant-closed",
-  api: "mdi:gear",
-};
-
 /** Only published projects participate in public listings and discovery. */
 export function getPublicProjects(
   allProjects: readonly ProjectV2[] = projectV2s,

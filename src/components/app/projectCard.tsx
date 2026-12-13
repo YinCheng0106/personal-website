@@ -13,11 +13,12 @@ import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify-icon/react";
 import { motion, useReducedMotion } from "motion/react"
 import type { ProjectV2 } from "@/lib/project-v2";
-import type { getGitHubStats } from "@/lib/github";
+import type { GitHubSummary } from "@/lib/github-types";
 
 interface Props {
-  project: ProjectV2;
-  stats: Awaited<ReturnType<typeof getGitHubStats>>;
+  project: Pick<ProjectV2, "slug" | "title" | "summary"> &
+    Pick<ProjectV2["presentation"], "featured" | "language">;
+  stats: GitHubSummary | null;
 }
 
 export function ProjectCard({ project, stats }: Props) {
@@ -46,7 +47,7 @@ export function ProjectCard({ project, stats }: Props) {
                   {project.title}
                 </CardTitle>
               </div>
-              {project.presentation.featured && (
+              {project.featured && (
                 <Badge variant="secondary" className="text-xs">
                   <Icon icon="mdi:star" />
                   精選
@@ -60,8 +61,8 @@ export function ProjectCard({ project, stats }: Props) {
 
           <CardContent className="mt-auto pt-4">
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              {project.presentation.language && (
-                <CodeBadge lang={project.presentation.language} type="icon" />
+              {project.language && (
+                <CodeBadge lang={project.language} type="icon" />
               )}
               {stats?.stars !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">

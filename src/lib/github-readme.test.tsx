@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
 import { toHast } from "mdast-util-to-hast";
 import { readFileSync } from "node:fs";
 
@@ -6,8 +6,27 @@ import GitHubReadmeView, {
   renderGitHubReadme,
 } from "@/components/app/githubReadme";
 import { renderToStaticMarkup } from "react-dom/server";
-import { getRepoREADME } from "@/lib/github";
+import { getProjectBySlug } from "@/lib/projects";
 import { resolveGitHubReadmeUrl } from "@/lib/github-readme";
+
+mock.module("server-only", () => ({}));
+const { getProjectGitHubDetails } = await import("@/lib/github");
+
+// Exercise the real public-repository gate before the README fixture.
+async function getRepoREADME(
+  repo: string,
+  fetchReadme: NonNullable<Parameters<typeof getProjectGitHubDetails>[1]>,
+) {
+  const project = getProjectBySlug("yinla-bot")!;
+  const details = await getProjectGitHubDetails(project, async (url, init) => {
+    if (url.endsWith("/" + repo)) {
+      return Response.json({ visibility: "public", private: false });
+    }
+    if (url.endsWith("/readme")) return fetchReadme(url, init);
+    return new Response(null, { status: 404 });
+  });
+  return details.data?.readme ?? null;
+}
 
 const context = {
   htmlUrl: "https://github.com/YINLA-TEAM/YINLA/blob/main/README.md",
