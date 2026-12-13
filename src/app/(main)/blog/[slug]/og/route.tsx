@@ -1,5 +1,12 @@
 import { OgFrameBlog, getOgImageResponse } from "@/lib/og";
-import { getPostBySlug } from "@/lib/posts";
+import { getAllPostsMeta, getPostBySlug } from "@/lib/posts";
+
+export const dynamicParams = false;
+export const dynamic = "force-static";
+
+export function generateStaticParams() {
+  return getAllPostsMeta().map(({ slug }) => ({ slug }));
+}
 
 export async function GET(
   _request: Request,

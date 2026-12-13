@@ -1,9 +1,10 @@
 import { expect, mock, spyOn, test } from "bun:test";
 import { getAllPostsMeta } from "./posts";
+import { articleManifest, parseArticleManifest } from "./article-manifest.mjs";
 
 mock.module("server-only", () => ({}));
 const { createRedis } = await import("./redis");
-const { createViewHandler, publishedSlugs } = await import("./view-counter");
+const { createViewHandler } = await import("./view-counter");
 
 const slug = "first-post";
 const get = new Request("https://example.org/");
@@ -24,14 +25,18 @@ async function check(res: Response, status: number, body: unknown) {
 test("the canonical inventory supports every published slug and excludes drafts even outside production", async () => {
   const store = fixture(null);
   const handle = createViewHandler(() => store);
-  for (const article of publishedSlugs(getAllPostsMeta)) {
+  for (const article of parseArticleManifest(
+    articleManifest(getAllPostsMeta()),
+  )) {
     await check(await handle(get, article), 200, { views: 0 });
     expect(store.get).toHaveBeenCalledWith(`views:${article}`);
   }
-  const inventory = publishedSlugs(() => [
-    { slug, draft: false },
-    { slug: "draft", draft: true },
-  ]);
+  const inventory = parseArticleManifest(
+    articleManifest([
+      { slug, draft: false },
+      { slug: "draft", draft: true },
+    ]),
+  );
   expect([...inventory]).toEqual([slug]);
   const connect = mock(() => store);
   const allowed = mock((key: string) => inventory.has(key));

@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import { ImageOptimizerCache } from "next/dist/server/image-optimizer.js";
 import { imageConfigDefault } from "next/dist/shared/lib/image-config.js";
-import config from "./next.config.mjs";
+import configure from "./next.config.mjs";
+
+const config = configure("phase-test");
 
 // Exercise the installed optimizer's URL checks without making network requests.
 const images = { ...imageConfigDefault, ...config.images };
@@ -52,4 +54,18 @@ test("bounds upstream downloads and keeps private addresses and SVG disabled", (
   expect(images.maximumResponseBody).toBe(2 * 1024 * 1024);
   expect(images.dangerouslyAllowLocalIP).toBe(false);
   expect(images.dangerouslyAllowSVG).toBe(false);
+});
+
+test("only the production compiler receives a freshly derived article manifest", async () => {
+  const { readArticles } = await import("./src/lib/article-inventory.mjs");
+  const build = configure("phase-production-build");
+  const expected = readArticles()
+    .filter((post) => !post.draft)
+    .map((post) => post.slug)
+    .sort();
+  expect(build.compiler.defineServer.__PUBLISHED_ARTICLES__).toBe(
+    JSON.stringify(expected),
+  );
+  expect(configure("phase-development-server").compiler).toBeUndefined();
+  expect(configure("phase-production-server").compiler).toBeUndefined();
 });

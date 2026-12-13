@@ -2,10 +2,31 @@
 
 `GET` and `POST /api/views/[slug]` accept an exact published MDX filename stem.
 Use 1–96 lowercase ASCII letters or digits, with single hyphens between runs.
-The handler filters drafts out of `getAllPostsMeta()` in every environment. Only
-production reuses the resulting set for the lifetime of the immutable build.
-No request string is used to open a file. A failed inventory read stops before
-Redis. Check new post names with `bun test`.
+The route names `category`, `tag`, `series` and `og` are reserved. Drafts
+are ineligible in every environment. Run `bun test` to check the inventory.
+
+## Article sources and publication
+
+Keep reviewed articles in `src/contents/posts/<slug>.mdx`. Use ordinary files
+and YAML between lines of three hyphens. Quote dates as `"YYYY-MM-DD"` or
+ISO timestamps with a timezone. Supply a title, description and category.
+Tags default to an empty list. Use the boolean `draft: true` until publication.
+The optional fields are `updated`, `series` and `cover` (a local raster image
+path subject to the site's image policy). MDX is trusted repository code.
+Do not pass user input or remote Markdown to the Blog compiler.
+
+Both `bun run build` and Vercel's direct `next build` evaluate the production
+phase of `next.config.mjs`. The compiler embeds a sorted JSON array of published
+slugs via `defineServer`. Prerendering checks that the inventory still matches.
+No generated source file or second registry needs updating. Rebuild after
+any content change. Pages, discovery and article OG are prerendered. Their
+runtime traces exclude the article directory. The production counter uses
+only the compiled set and fails closed before Redis on invalid manifests.
+
+Development reads the live inventory, including drafts for local authoring.
+The counter always excludes drafts. Next dev refreshes its static path cache
+in the background. After adding or renaming a file, reload a new URL if its
+first request returns 404.
 
 ## Responses
 
