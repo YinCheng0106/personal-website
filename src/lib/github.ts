@@ -55,14 +55,18 @@ const release = z.object({
   html_url: z.string(),
 });
 
+const contributorAvatar = z
+  .string()
+  .regex(/^https:\/\/avatars\.githubusercontent\.com\/(?:u|in)\/\d+\?v=4$/)
+  .nullable()
+  .catch(null);
+
 const contributor = z.object({
   id: z.int().positive(),
   login: text,
   type: text,
   html_url: z.string().regex(/^https:\/\/github\.com\/(?:apps\/)?[\w.-]+$/),
-  avatar_url: z
-    .string()
-    .regex(/^https:\/\/avatars\.githubusercontent\.com\/(?:u|in)\/\d+\?v=4$/),
+  avatar_url: contributorAvatar,
 });
 const languageBytes = z.record(text, z.int().positive());
 

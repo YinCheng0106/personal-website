@@ -24,8 +24,17 @@ Visitors retain the local content and links in all cases.
 A detail render checks visibility again before starting four parallel reads.
 It keeps the existing stars, forks and watchers fields, license key and SPDX
 identifier, HTTP(S) homepage, topics, and only the displayed contributor fields
-and valid language byte counts. Unavailable contributors have no count badge.
-A successful empty list has a count of zero. The README remains untrusted
+and valid language byte counts.
+
+A contributor needs a positive integer ID, a nonempty login and type, and an
+approved GitHub profile or app URL. Only HTTPS avatars on
+`avatars.githubusercontent.com` with a numeric ID under `/u/` or `/in/` and
+exactly `?v=4` are accepted. Missing or rejected avatars become `null`. The
+page omits the image and keeps the name, link and count. Invalid identities
+are excluded. An unavailable response or a nonempty list with no valid
+identities has no count badge. A successful empty list shows zero.
+
+The README remains untrusted
 Markdown rendered with react-markdown, skipHtml and the existing URL transform.
 Only the separate approved local Case Study registry can supply MDX.
 
