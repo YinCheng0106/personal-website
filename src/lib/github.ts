@@ -1,273 +1,237 @@
-import { decodeGitHubReadme } from "@/lib/github-readme";
+import "server-only";
+
+import { z } from "zod";
+import {
+  decodeGitHubReadme,
+  isGitHubReadme,
+  type GitHubReadme,
+} from "@/lib/github-readme";
+import type { GitHubSummary } from "@/lib/github-types";
 import type { ProjectV2 } from "@/lib/project-v2";
-
-export type Languages = Record<string, number>;
-
-export interface Contributor {
-  login: string;
-  id: number;
-  node_id: string;
-  avatar_url: string;
-  gravatar_id: string;
-  url: string;
-  html_url: string;
-  followers_url: string;
-  following_url: string;
-  gists_url: string;
-  starred_url: string;
-  subscriptions_url: string;
-  organizations_url: string;
-  repos_url: string;
-  events_url: string;
-  received_events_url: string;
-  type: string;
-  user_view_type: string;
-  site_admin: boolean;
-  contributions: number;
-}
-
-export interface Author {
-  login: string;
-  id: number;
-  node_id: string;
-  avatar_url: string;
-  gravatar_id: string;
-  url: string;
-  html_url: string;
-  followers_url: string;
-  following_url: string;
-  gists_url: string;
-  starred_url: string;
-  subscriptions_url: string;
-  organizations_url: string;
-  repos_url: string;
-  events_url: string;
-  received_events_url: string;
-  type: string;
-  user_view_type: string;
-  site_admin: boolean;
-}
-
-export interface Releases {
-  url: string;
-  assets_url: string;
-  upload_url: string;
-  html_url: string;
-  id: number;
-  author: Author;
-  node_id: string;
-  tag_name: string;
-  target_commitish: string;
-  name: string;
-  draft: boolean;
-  immutable: boolean;
-  prerelease: boolean;
-  created_at: string;
-  updated_at: string;
-  published_at: string;
-  assets: [];
-  tarball_url: string;
-  zipball_url: string;
-  body: string;
-}
-
-export interface GitHubStats {
-  owner: {
-    login: string;
-    id: number;
-    avatar_url: string;
-    html_url: string;
-    type: string;
-  };
-  visibility: string;
-  topics: string[];
-  license: {
-    key: string;
-    name: string;
-    spdx_id: string;
-    url: string;
-    node_id: string;
-  } | null;
-  stars: number;
-  watchers: number;
-  forks: number;
-  homepage: string;
-  language: Languages;
-  description: string;
-  contributors: Contributor[];
-  created_at: string;
-  updated_at: string;
-  pushed_at: string;
-}
-
-export interface README {
-  path: string;
-  html_url: string;
-  download_url: string;
-  content: string;
-  encoding: string;
-}
+import { getPrimaryRepository } from "@/lib/projects";
 
 type GitHubFetch = (
   input: string,
   init?: RequestInit & { next?: { revalidate: number } },
 ) => Promise<Response>;
 
-function githubApiHeaders(): HeadersInit {
+const count = z.int().nonnegative().optional().catch(undefined);
+const text = z.string().trim().min(1);
+const visibility = z.object({
+  visibility: z.enum(["public", "private", "internal"]),
+  private: z.boolean(),
+});
+const summary = z.object({
+  stargazers_count: count,
+  forks_count: count,
+});
+const repository = summary.extend({
+  watchers_count: count,
+  topics: z.array(text).catch([]),
+  license: z
+    .object({
+      key: z.string().regex(/^[a-z0-9.-]+$/),
+      spdx_id: text,
+    })
+    .nullable()
+    .catch(null),
+  homepage: z
+    .httpUrl()
+    .refine((value) => {
+      if (!URL.canParse(value)) return false;
+      const url = new URL(value);
+      return !url.username && !url.password;
+    })
+    .nullable()
+    .catch(null),
+});
+
+const release = z.object({
+  draft: z.literal(false),
+  prerelease: z.boolean(),
+  published_at: z.iso.datetime(),
+  tag_name: text,
+  name: z.string().nullable(),
+  html_url: z.string(),
+});
+
+const contributor = z.object({
+  id: z.int().positive(),
+  login: text,
+  type: text,
+  html_url: z.string().regex(/^https:\/\/github\.com\/(?:apps\/)?[\w.-]+$/),
+  avatar_url: z
+    .string()
+    .regex(/^https:\/\/avatars\.githubusercontent\.com\/(?:u|in)\/\d+\?v=4$/),
+});
+const languageBytes = z.record(text, z.int().positive());
+
+type Failure = "restricted" | "malformed" | "unavailable";
+type Result<T> = { status: "ok"; data: T } | { status: Failure; data: null };
+
+type Section = "releases" | "languages" | "contributors" | "readme";
+
+async function request(
+  fetcher: GitHubFetch,
+  repo: string,
+  section: Section | "summary" | "detail",
+): Promise<Result<unknown>> {
+  const metadata = section === "summary" || section === "detail";
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
   };
-  const token = process.env.GITHUB_TOKEN;
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return headers;
-}
+  // Optional sections must remain public even if visibility changes mid-request.
+  if (metadata && process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
 
-export async function getGitHubStats(
-  repo: string,
-  fetcher: GitHubFetch = fetch,
-) {
   try {
-    const res = await fetcher(`https://api.github.com/repos/${repo}`, {
-      headers: githubApiHeaders(),
-      next: { revalidate: 300 },
+    const url = `https://api.github.com/repos/${repo}${metadata ? "" : "/" + section}`;
+    const response = await fetcher(url, {
+      headers,
+      redirect: "error",
+      ...(section === "detail"
+        ? { cache: "no-store" }
+        : { next: { revalidate: section === "contributors" ? 3600 : 300 } }),
     });
-    if (!res.ok) return null;
-
-    const data = await res.json();
-    // Never surface repository metadata from a private repository, even when
-    // the configured GitHub token has permission to read it.
-    if (data.visibility !== "public") return null;
-
-    const releases: Releases[] = await getRepoRelease(repo, fetcher);
-    const languages: Languages = await getRepoLanguage(repo, fetcher);
-    const contributors: Contributor[] = await gerRepoContributors(repo, fetcher);
-    const readme: README | null = await getRepoREADME(repo, fetcher);
-
-    return {
-      owner: data.owner,
-      visibility: data.visibility,
-      topics: data.topics,
-      license: data.license,
-      stars: data.stargazers_count,
-      watchers: data.watchers_count,
-      forks: data.forks_count,
-      github_description: data.description,
-      created_at: data.created_at,
-      updated_at: data.updated_at,
-      pushed_at: data.pushed_at,
-      homepage: data.homepage,
-      readme: readme,
-      releases: releases,
-      languages: languages,
-      contributors: contributors,
-    };
-  } catch (error) {
-    console.error("Error fetching GitHub repo data:", error);
-    return null;
+    if (response.status === 401 || response.status === 403) {
+      return { status: "restricted", data: null };
+    }
+    if (!response.ok) return { status: "unavailable", data: null };
+    try {
+      return { status: "ok", data: await response.json() };
+    } catch {
+      return { status: "malformed", data: null };
+    }
+  } catch {
+    // Never log request headers, upstream bodies or transport errors.
+    return { status: "unavailable", data: null };
   }
 }
 
-/** Fetch optional GitHub metadata only for a project's explicitly primary repository. */
-export function getProjectGitHubStats(
+async function publicRepository<T>(
+  project: ProjectV2,
+  section: "summary" | "detail",
+  schema: z.ZodType<T>,
+  fetcher: GitHubFetch,
+): Promise<Result<{ repo: string; metadata: T }>> {
+  if (
+    project.publicationStatus !== "published" &&
+    !(section === "detail" && project.publicationStatus === "unlisted")
+  ) {
+    return { status: "restricted", data: null };
+  }
+  const repo = getPrimaryRepository(project)?.repository;
+  if (!repo) return { status: "unavailable", data: null };
+  const result = await request(fetcher, repo, section);
+  if (result.status !== "ok") return result;
+  const access = visibility.safeParse(result.data);
+  if (!access.success) return { status: "malformed", data: null };
+  if (access.data.visibility !== "public" || access.data.private) {
+    return { status: "restricted", data: null };
+  }
+  const metadata = schema.safeParse(result.data);
+  if (!metadata.success) return { status: "malformed", data: null };
+  return { status: "ok", data: { repo, metadata: metadata.data } };
+}
+
+function counts(data: z.infer<typeof summary>): GitHubSummary {
+  return {
+    ...(data.stargazers_count !== undefined && {
+      stars: data.stargazers_count,
+    }),
+    ...(data.forks_count !== undefined && { forks: data.forks_count }),
+  };
+}
+
+export async function getProjectGitHubSummary(
+  project: ProjectV2,
+  fetcher: GitHubFetch = fetch,
+): Promise<Result<GitHubSummary>> {
+  const result = await publicRepository(project, "summary", summary, fetcher);
+  if (result.status !== "ok") return result;
+  const stats = counts(result.data.metadata);
+  if (stats.stars === undefined && stats.forks === undefined) {
+    return { status: "unavailable", data: null };
+  }
+  return { status: "ok", data: stats };
+}
+
+// Keep API order. A published prerelease is eligible and labeled in the UI.
+function firstPublishedRelease(repo: string, value: unknown) {
+  if (!Array.isArray(value)) return null;
+  for (const item of value) {
+    const parsed = release.safeParse(item);
+    if (!parsed.success) continue;
+    const { name, tag_name, html_url, published_at, prerelease } = parsed.data;
+    if (Date.parse(published_at) > Date.now()) continue;
+    try {
+      const url = new URL(html_url);
+      if (
+        url.origin !== "https://github.com" ||
+        url.username ||
+        url.password ||
+        url.search ||
+        url.hash ||
+        decodeURIComponent(url.pathname) !== `/${repo}/releases/tag/${tag_name}`
+      )
+        continue;
+    } catch {
+      continue;
+    }
+    return {
+      name: name?.trim() || tag_name,
+      html_url,
+      published_at,
+      prerelease,
+    };
+  }
+  return null;
+}
+
+function contributors(value: unknown) {
+  if (!Array.isArray(value)) return null;
+  const valid = value.flatMap((item) => {
+    const parsed = contributor.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
+  return value.length && !valid.length ? null : valid;
+}
+
+function readme(value: unknown): GitHubReadme | null {
+  if (!isGitHubReadme(value) || !decodeGitHubReadme(value)) return null;
+  const { content, encoding, path, html_url, download_url } = value;
+  return { content, encoding, path, html_url, download_url };
+}
+
+export async function getProjectGitHubDetails(
   project: ProjectV2,
   fetcher: GitHubFetch = fetch,
 ) {
-  const primaryRepository = project.repositories?.find(
-    (repository) => repository.isPrimary,
-  );
-  return primaryRepository
-    ? getGitHubStats(primaryRepository.repository, fetcher)
-    : Promise.resolve(null);
-}
-
-const getRepoLanguage = async (repo: string, fetcher: GitHubFetch = fetch) => {
-  try {
-    const res = await fetcher(`https://api.github.com/repos/${repo}/languages`, {
-      headers: githubApiHeaders(),
-      next: { revalidate: 300 },
-    });
-    if (!res.ok) return null;
-
-    const data = await res.json();
-
-    return data;
-  } catch (error) {
-    console.error("Error fetching GitHub repo languages:", error);
-    return null;
-  }
-};
-
-const gerRepoContributors = async (
-  repo: string,
-  fetcher: GitHubFetch = fetch,
-) => {
-  try {
-    const res = await fetcher(
-      `https://api.github.com/repos/${repo}/contributors`,
-      {
-        headers: githubApiHeaders(),
-        next: { revalidate: 3600 },
-      },
-    );
-    if (!res.ok) return null;
-
-    const data = await res.json();
-    return data;
-  } catch (error) {
-    console.error("Error fetching GitHub repo contributors:", error);
-    return null;
-  }
-};
-
-export async function getRepoRelease(
-  repo: string,
-  fetcher: GitHubFetch = fetch,
-) {
-  try {
-    const res = await fetcher(`https://api.github.com/repos/${repo}/releases`, {
-      headers: githubApiHeaders(),
-      next: { revalidate: 300 },
-    });
-    if (!res.ok) return null;
-
-    const data = await res.json();
-    return data;
-  } catch (error) {
-    console.error("Error fetching GitHub repo releases:", error);
-    return null;
-  }
-}
-
-export async function getRepoREADME(
-  repo: string,
-  fetcher: GitHubFetch = fetch,
-): Promise<README | null> {
-  try {
-    const res = await fetcher(`https://api.github.com/repos/${repo}/readme`, {
-      headers: githubApiHeaders(),
-      next: { revalidate: 300 },
-    });
-    if (!res.ok) return null;
-
-    const data: unknown = await res.json();
-    if (!data || typeof data !== "object") return null;
-
-    const readme = data as Partial<README>;
-    if (
-      readme.encoding !== "base64" ||
-      typeof readme.content !== "string" ||
-      typeof readme.path !== "string" ||
-      typeof readme.html_url !== "string" ||
-      typeof readme.download_url !== "string"
-    ) {
-      return null;
-    }
-
-    if (!decodeGitHubReadme(readme)) return null;
-
-    return readme as README;
-  } catch (error) {
-    console.error("Error fetching GitHub repo README:", error);
-    return null;
-  }
+  // Never use cached summary data as permission to read detail sections.
+  const result = await publicRepository(project, "detail", repository, fetcher);
+  if (result.status !== "ok") return result;
+  const { repo, metadata: data } = result.data;
+  const [releases, languages, users, file] = await Promise.all([
+    request(fetcher, repo, "releases"),
+    request(fetcher, repo, "languages"),
+    request(fetcher, repo, "contributors"),
+    request(fetcher, repo, "readme"),
+  ]);
+  const bytes = languageBytes.safeParse(languages.data);
+  return {
+    status: "ok" as const,
+    data: {
+      ...counts(data),
+      watchers: data.watchers_count,
+      license: data.license,
+      topics: data.topics,
+      homepage: data.homepage,
+      release: firstPublishedRelease(repo, releases.data),
+      contributors: contributors(users.data),
+      languages:
+        bytes.success && Object.keys(bytes.data).length ? bytes.data : null,
+      readme: readme(file.data),
+    },
+  };
 }

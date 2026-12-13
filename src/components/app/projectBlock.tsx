@@ -5,7 +5,7 @@ import Image from "next/image";
 import { motion } from "motion/react";
 import { Icon } from "@iconify-icon/react";
 import { Badge } from "@/components/ui/badge";
-import { typeIcon } from "@/lib/projects";
+import { typeIcon } from "@/lib/project-icons";
 
 type Props = {
   type: string;
