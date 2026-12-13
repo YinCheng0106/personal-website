@@ -11,7 +11,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { publishedArticles, readArticles } from "./article-inventory.mjs";
+import {
+  FrontmatterSchema,
+  publishedArticles,
+  readArticles,
+} from "./article-inventory.mjs";
 import {
   articleManifest,
   isArticleSlug,
@@ -240,4 +244,28 @@ test("production page, metadata, OG, feed and counter share the published set", 
     { env: { FIXTURE: root } },
   );
   expect(child.exitCode, child.stderr.toString()).toBe(0);
+});
+
+test("accepts 32 tags and names the article and limit on overflow", () => {
+  const tags = Array.from({ length: 32 }, (_, i) => "tag-" + i);
+  put("post.mdx", article("tags: " + JSON.stringify(tags)));
+  expect(read()[0].tags).toEqual(tags);
+  put("post.mdx", article("tags: " + JSON.stringify([...tags, "extra"])));
+  expect(read).toThrow("Invalid frontmatter in post.mdx: tags (maximum 32)");
+});
+
+test("Zod rejects oversized tag arrays before reading elements", () => {
+  let reads = 0;
+  const tags = new Array(64).fill(null);
+  Object.defineProperty(tags, 0, {
+    get() {
+      reads++;
+      return null;
+    },
+  });
+  const result = FrontmatterSchema.shape.tags.safeParse(tags);
+  expect(result.success).toBe(false);
+  if (!result.success)
+    expect(result.error.issues.map((i) => i.code)).toEqual(["too_big"]);
+  expect(reads).toBe(0);
 });

@@ -1,3 +1,4 @@
+import "@/lib/github-cache.fixture";
 import { describe, expect, mock, spyOn, test } from "bun:test";
 import { toHast } from "mdast-util-to-hast";
 import { readFileSync } from "node:fs";
@@ -7,7 +8,7 @@ import GitHubReadmeView, {
 } from "@/components/app/githubReadme";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getProjectBySlug } from "@/lib/projects";
-import { resolveGitHubReadmeUrl } from "@/lib/github-readme";
+import { parseGitHubReadme, resolveGitHubReadmeUrl } from "@/lib/github-readme";
 
 mock.module("server-only", () => ({}));
 const { getProjectGitHubDetails } = await import("@/lib/github");
@@ -46,7 +47,7 @@ function makeReadme(source: string) {
 }
 
 function render(readme: unknown): string | null {
-  const content = renderGitHubReadme(readme);
+  const content = renderGitHubReadme(parseGitHubReadme(readme));
   return content ? renderToStaticMarkup(content) : null;
 }
 
@@ -171,7 +172,7 @@ Read the [setup guide](docs/setup.md).
     const readme = await getRepoREADME("YINLA-TEAM/YINLA", async () =>
       Response.json(apiResponse),
     );
-    const html = render(readme);
+    const html = renderToStaticMarkup(<GitHubReadmeView readme={readme} />);
 
     expect(readme).not.toBeNull();
     expect(html).toMatch(/<h2 id="yinla-bot"[^>]*>YINLA Bot<\/h2>/);
@@ -460,5 +461,31 @@ describe("GitHub README API failures", () => {
     expect(nullResponse).toBeNull();
     expect(fetchError).toBeNull();
     expect(render(invalidContent)).toBeNull();
+  });
+});
+
+describe("README processing limits", () => {
+  test("checks the exact decoded byte count including padding before decoding", () => {
+    const source = "開".repeat(87381) + "!";
+    expect(Buffer.byteLength(source)).toBe(256 * 1024);
+    const file = makeReadme(source);
+    const over = makeReadme(source + "!");
+    expect(over.content.length).toBe(file.content.length);
+    expect(parseGitHubReadme(file)?.markdown).toBe(source);
+    expect(parseGitHubReadme(over)).toBeNull();
+    expect(parseGitHubReadme(makeReadme(source + "!!!!"))).toBeNull();
+  });
+
+  test("bounds wrapped input and context fields before Markdown rendering", () => {
+    const file = makeReadme("ok");
+    const content = file.content.padEnd(384 * 1024, "\n");
+    expect(parseGitHubReadme({ ...file, content })?.markdown).toBe("ok");
+    expect(render({ ...file, content: content + " " })).toBeNull();
+    for (const field of ["path", "html_url", "download_url"]) {
+      expect(parseGitHubReadme({ ...file, [field]: "a".repeat(4097) })).toBeNull();
+    }
+    for (const content of ["====", "a===", "AA=A", "YQ", "//8="]) {
+      expect(parseGitHubReadme({ ...file, content })).toBeNull();
+    }
   });
 });

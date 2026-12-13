@@ -38,6 +38,47 @@ The README remains untrusted
 Markdown rendered with react-markdown, skipHtml and the existing URL transform.
 Only the separate approved local Case Study registry can supply MDX.
 
+## Resource limits
+
+The reader counts bytes delivered by Fetch after HTTP decoding. A length header
+only hints at initial buffer capacity. A missing, incorrect or compressed length
+cannot authorize more bytes. Only a complete body is decoded as strict UTF-8
+and parsed. Overflow cancels the reader and returns `oversized`. It does not
+create a rate-limit cooldown. A separate provider exhaustion signal still applies.
+An oversized detail check prevents all optional reads. An oversized optional
+body drops just that section on a cold read. No page or field is truncated to fit.
+
+| Resource | Decoded JSON limit | Largest of six public samples, bytes | Validation before display |
+| --- | ---: | ---: | --- |
+| Summary or detail | 256 KiB | 11,235 | 20 topics, 50 characters each |
+| Releases | 2 MiB | 268,317 | First 30 records at most |
+| Contributors | 512 KiB | 17,690 | First 30 records at most |
+| Languages | 128 KiB | 177 | 128 keys, 64 characters each |
+| README | 1 MiB | 17,139 | 384 Ki characters including wrapping, 256 KiB after Base64 |
+
+These are compact JSON sizes from the six existing Phase 03 samples. The largest
+README had 16,133 wrapped characters and 11,901 decoded bytes. The local limits
+leave room for growth. The topic limits follow [GitHub topics](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics).
+Both [releases](https://docs.github.com/en/rest/releases/releases#list-releases)
+and [contributors](https://docs.github.com/en/rest/repos/repos#list-repository-contributors)
+use GitHub's default page size. A larger page or language record is rejected
+before individual records or values are validated. GitHub does not guarantee
+the remaining local size budgets.
+
+String lengths use JavaScript UTF-16 code units. URLs are limited to 4,096,
+README paths to 1,024, release names to 512, tags to 256 and timestamps to 64.
+Logins and license fields allow 128, contributor types 64. Overlong identities
+or inspected release fields discard that section. An invalid avatar alone
+still falls back to the identity. The README reader checks wrapping before
+normalization, then Base64 syntax, padding and decoded size before allocating
+decoded bytes. Only strict UTF-8 Markdown and the URL context reach rendering.
+
+[Zod 4.6.6](https://github.com/colinhacks/zod/releases/tag/v4.6.6) checks
+bounded arrays before visiting elements. Both topics and the separate
+repository-local Blog tag array have explicit maxima. Articles allow 32
+tags and fail authoring validation on overflow. This does not limit the
+cost of YAML parsing or make unbounded schemas safe.
+
 ## Release selection
 
 Within GitHub's first response page, keep API order. Skip every record without
@@ -69,10 +110,10 @@ A failed section leaves independently validated results intact.
 
 One timer per active read both settles the caller and signals abort. These
 are waiting budgets, subject to event-loop scheduling and synchronous parsing,
-not full-page deadlines. A transport can ignore abort. Next.js 16.4.6 also
-drops the signal for stale background fetches in `patch-fetch`. Those jobs
-may overlap, outlive the render and receive failures the reader never sees.
-The worker count bounds application reads per operation only.
+not full-page deadlines. A transport can ignore abort. The request timer remains active for a
+background read started during a stale hit. Framework work can overlap,
+outlive a render or encounter failures after the caller returns. The worker
+count bounds application reads per operation only.
 
 ## Rate limits and diagnostics
 
@@ -102,14 +143,26 @@ The worker count bounds application reads per operation only.
   module, using only section, category and elapsed milliseconds. Skipped work,
   field-level projection losses and framework background failures are not
   tracked by these warnings. They are not counts or an outage history.
-  Never include upstream bodies, exceptions, request headers or credentials
-  in diagnostics.
+  Next can independently log a failed background refresh on every attempt,
+  including a generated cache key and a sanitized failure category. Only a
+  fixed failure is thrown across the cache boundary. Never include upstream
+  bodies, raw exceptions, request headers or credentials in diagnostics.
 
 See [GitHub rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api#exceeding-the-rate-limit)
 and [REST best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api).
 
 ## Revalidation and verification
 
+- Next.js 16.4.6 `patch-fetch` buffers prerendered responses, tees dynamic
+  cacheable responses and can omit abort signals during stale refreshes.
+  An application reader alone cannot bound those copies. Each upstream
+  transport now uses `no-store` and a signal. [Next Data Cache](https://nextjs.org/docs/app/api-reference/functions/unstable_cache)
+  stores only bounded projections, keyed by a versioned hash of repository,
+  section and credential scope. Bump the namespace if a projection changes.
+  HTTP or body read failures reject the cache callback. A complete JSON
+  response can still project to an empty or unavailable section. A failed
+  foreground public check takes precedence over Next's fallback to stale
+  summaries during ISR. Optional refresh failures can retain a prior value.
 - Homepage metadata and the prerendered home route use 300-second revalidation.
   This is a freshness interval. Previously public counts can remain visible
   while the next request triggers regeneration or if regeneration fails.
@@ -128,8 +181,10 @@ and [REST best practices](https://docs.github.com/en/rest/using-the-rest-api/bes
   server render. A fresh server render always requires visibility again.
   In a local production build, stale optional Data Cache entries survived a
   background 503 and the next render attempted revalidation again. A cached
-  HTTP 200 may still fail application-level validation. Neither cache grants
-  access. Edge timing and background transport completion are host-dependent.
+  optional result never grants access. The byte limits bound application
+  input only. Fetch decompression, bytes already in flight, chunk allocation,
+  JSON and Markdown expansion, cache serialization and edge buffering are
+  separate costs. Hosting behavior and background completion can vary.
 
 Run `bun test` for synthetic fixtures and publication rules. After
 `bun run build`, run `bun scripts/check-github-artifacts.ts` to check the home

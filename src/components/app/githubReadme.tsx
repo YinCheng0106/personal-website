@@ -6,8 +6,6 @@ import type { Root } from "hast";
 import { embedHeadings } from "@/lib/embedded-headings";
 
 import {
-  decodeGitHubReadme,
-  isGitHubReadme,
   type GitHubReadme,
   createGitHubReadmeUrlTransform,
 } from "@/lib/github-readme";
@@ -59,11 +57,8 @@ function rehypeEmbeddedHeadings() {
   };
 }
 
-export function renderGitHubReadme(readme: unknown): ReactElement | null {
-  if (!isGitHubReadme(readme)) return null;
-
-  const source = decodeGitHubReadme(readme);
-  if (!source) return null;
+export function renderGitHubReadme(readme: GitHubReadme | null | undefined): ReactElement | null {
+  if (!readme) return null;
 
   return (
     <ReactMarkdown
@@ -71,13 +66,9 @@ export function renderGitHubReadme(readme: unknown): ReactElement | null {
       components={components}
       remarkPlugins={[remarkGfm]}
       rehypePlugins={[rehypeSlug, rehypeEmbeddedHeadings]}
-      urlTransform={createGitHubReadmeUrlTransform({
-        htmlUrl: readme.html_url,
-        downloadUrl: readme.download_url,
-        path: readme.path,
-      })}
+      urlTransform={createGitHubReadmeUrlTransform(readme)}
     >
-      {source}
+      {readme.markdown}
     </ReactMarkdown>
   );
 }

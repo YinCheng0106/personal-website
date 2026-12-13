@@ -1,3 +1,4 @@
+import { testCache } from "./github-cache.fixture";
 import { describe, expect, mock, spyOn, test } from "bun:test";
 import type { ProjectV2 } from "@/lib/project-v2";
 import { projects } from "@/lib/projects";
@@ -60,13 +61,19 @@ const user = {
   node_id: hidden,
   events_url: hidden,
 };
-const readme = {
+const contents = {
   encoding: "base64",
   content: btoa("# Public"),
   path: "README.md",
   html_url: "https://github.com/owner/project/blob/main/README.md",
   download_url:
     "https://raw.githubusercontent.com/owner/project/main/README.md",
+};
+const readme = {
+  markdown: "# Public",
+  path: contents.path,
+  htmlUrl: contents.html_url,
+  downloadUrl: contents.download_url,
 };
 function fixture(repo: unknown = metadata, releases: unknown = [published]) {
   const calls: string[] = [];
@@ -75,7 +82,7 @@ function fixture(repo: unknown = metadata, releases: unknown = [published]) {
     [url + "/releases"]: releases,
     [url + "/contributors"]: [user],
     [url + "/languages"]: { TypeScript: 8, Rust: 2 },
-    [url + "/readme"]: { ...readme, sha: hidden },
+    [url + "/readme"]: { ...contents, sha: hidden },
   };
   const fetcher = async (input: string) => {
     calls.push(input);
@@ -358,7 +365,7 @@ describe("public GitHub details", () => {
       init,
     ) => {
       policies.push([
-        init?.cache ?? init?.next?.revalidate,
+        init?.cache,
         init?.redirect,
         input === url
           ? "metadata"
@@ -366,44 +373,66 @@ describe("public GitHub details", () => {
       ]);
       return fixture().fetcher(input);
     };
+    testCache.ttls.length = 0;
     await summary(project, fetcher);
     await details(project, fetcher);
+    expect(testCache.ttls).toEqual([300, 300, 300, 3600, 300]);
     expect(policies).toEqual([
-      [300, "error", "metadata"],
       ["no-store", "error", "metadata"],
-      [300, "error", false],
-      [300, "error", false],
-      [3600, "error", false],
-      [300, "error", false],
+      ["no-store", "error", "metadata"],
+      ["no-store", "error", false],
+      ["no-store", "error", false],
+      ["no-store", "error", false],
+      ["no-store", "error", false],
     ]);
   });
+  test("failed foreground ISR refreshes cannot restore previously public summaries", async () => {
+    testCache.entries = new Map();
+    try {
+      expect((await summary(project, fixture().fetcher))?.stars).toBe(0);
+      testCache.stale = true;
+      for (const failed of [
+        { ...metadata, visibility: "private", private: true },
+        new Response(" ".repeat(256 * 1024 + 1)),
+        new Response(null, { status: 503 }),
+      ]) {
+        const f = fixture(failed);
+        expect(await summary(project, f.fetcher)).toBeNull();
+        expect(f.calls).toEqual([url]);
+      }
+    } finally {
+      testCache.stale = false;
+      testCache.entries = undefined;
+    }
+  });
+
   test("never lets cached detail responses authorize a later read", async () => {
     const f = fixture();
-    const cache = new Map<string, Response>();
-    const fetcher: Parameters<typeof details>[1] = async (input, init) => {
-      if (init?.cache === "no-store") return f.fetcher(input);
-      if (!cache.has(input)) cache.set(input, await f.fetcher(input));
-      return cache.get(input)!.clone();
-    };
-    expect((await summary(project, fetcher))?.stars).toBe(0);
-    expect((await details(project, fetcher))?.release?.name).toBe(
-      published.name,
-    );
-    for (const next of [
-      { ...metadata, private: true, visibility: "private" },
-      new Response(null, { status: 401 }),
-      new Response(null, { status: 503 }),
-    ]) {
-      f.responses[url] = next;
-      f.calls.length = 0;
-      expect(await details(project, fetcher)).toBeNull();
-      expect(f.calls).toEqual([url]);
-      cache.delete(url);
-      f.responses[url] =
-        next instanceof Response
-          ? new Response(null, { status: next.status })
-          : next;
-      expect(await summary(project, fetcher)).toBeNull();
+    const fetcher = f.fetcher;
+    testCache.entries = new Map();
+    try {
+      expect((await summary(project, fetcher))?.stars).toBe(0);
+      expect((await details(project, fetcher))?.release?.name).toBe(
+        published.name,
+      );
+      for (const next of [
+        { ...metadata, private: true, visibility: "private" },
+        new Response(null, { status: 401 }),
+        new Response(null, { status: 503 }),
+      ]) {
+        f.responses[url] = next;
+        f.calls.length = 0;
+        expect(await details(project, fetcher)).toBeNull();
+        expect(f.calls).toEqual([url]);
+        testCache.entries.clear();
+        f.responses[url] =
+          next instanceof Response
+            ? new Response(null, { status: next.status })
+            : next;
+        expect(await summary(project, fetcher)).toBeNull();
+      }
+    } finally {
+      testCache.entries = undefined;
     }
   });
 });
@@ -703,5 +732,244 @@ describe("GitHub reliability", () => {
       if (original === undefined) delete process.env.GITHUB_TOKEN;
       else process.env.GITHUB_TOKEN = original;
     }
+  });
+});
+
+describe("GitHub resource boundaries", () => {
+  const cap = 256 * 1024;
+  function padded(value: unknown, bytes: number) {
+    const encoded = JSON.stringify(value);
+    return encoded + " ".repeat(bytes - Buffer.byteLength(encoded));
+  }
+
+  test("counts actual bytes with absent, understated and overstated lengths", async () => {
+    for (const length of [null, "1", String(2 * cap)]) {
+      for (const size of [cap, cap + 1]) {
+        const response = new Response(padded(metadata, size), {
+          headers: length ? { "Content-Length": length } : {},
+        });
+        const result = await getProjectGitHubSummary(
+          project,
+          async () => response,
+        );
+        expect(result.status).toBe(size === cap ? "ok" : "oversized");
+        expect(response.body?.locked).toBe(false);
+      }
+    }
+    expect((await summary(project, fixture().fetcher))?.stars).toBe(0);
+  });
+
+  test("never parses a valid prefix or starts optional reads on visibility overflow", async () => {
+    let pulls = 0;
+    let cancelled = 0;
+    const bytes = new TextEncoder().encode(padded(metadata, cap));
+    const stream = new ReadableStream<Uint8Array>(
+      {
+        async pull(controller) {
+          await Bun.sleep(2);
+          pulls++;
+          controller.enqueue(pulls === 1 ? bytes : new Uint8Array([32]));
+        },
+        cancel() {
+          cancelled++;
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const f = fixture(new Response(stream));
+    const parse = spyOn(JSON, "parse");
+    try {
+      expect((await getProjectGitHubDetails(project, f.fetcher)).status).toBe(
+        "oversized",
+      );
+      expect(parse).not.toHaveBeenCalled();
+    } finally {
+      parse.mockRestore();
+    }
+    expect(f.calls).toEqual([url]);
+    expect([pulls, cancelled, stream.locked]).toEqual([2, 1, false]);
+  });
+
+  test("cancels repeated empty chunks without waiting for timer dispatch", async () => {
+    let pulls = 0;
+    const stream = new ReadableStream({
+      pull(controller) {
+        if (++pulls === 20) controller.close();
+        else controller.enqueue(new Uint8Array(0));
+      },
+    });
+    const result = await getProjectGitHubSummary(
+      project,
+      async () => new Response(stream),
+    );
+    expect(result.status).toBe("malformed");
+    expect(pulls).toBeLessThan(20);
+    expect(stream.locked).toBe(false);
+  });
+
+  test("timeout cancels a stalled reader and removes its abort handler", async () => {
+    let cancelled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([123]));
+      },
+      cancel() {
+        cancelled++;
+      },
+    });
+    let signal: AbortSignal | undefined;
+    let removed: ReturnType<typeof spyOn> | undefined;
+    const result = await getProjectGitHubSummary(
+      project,
+      async (_, init) => {
+        signal = init?.signal ?? undefined;
+        if (signal) removed = spyOn(signal, "removeEventListener");
+        return new Response(stream);
+      },
+      performance.now() + 40,
+    );
+    expect(result.status).toBe("timeout");
+    await Bun.sleep(0);
+    expect(signal?.aborted).toBe(true);
+    expect(removed).toHaveBeenCalled();
+    removed?.mockRestore();
+    expect(cancelled).toBe(1);
+    expect(stream.locked).toBe(false);
+  });
+
+  test("decodes split UTF-8 after EOF and rejects incomplete JSON or invalid UTF-8", async () => {
+    const data = new TextEncoder().encode('{"中文":5}');
+    const f = fixture();
+    f.responses[url + "/languages"] = new Response(
+      new ReadableStream({
+        start(c) {
+          c.enqueue(data.slice(0, 3));
+          c.enqueue(data.slice(3));
+          c.close();
+        },
+      }),
+    );
+    expect((await details(project, f.fetcher))?.languages).toEqual({ 中文: 5 });
+    for (const body of [data.slice(0, -1), Uint8Array.of(34, 255, 34)]) {
+      const response = new Response(body);
+      expect(
+        (await getProjectGitHubSummary(project, async () => response)).status,
+      ).toBe("malformed");
+      expect(response.body?.locked).toBe(false);
+    }
+  });
+
+  test.each([
+    ["releases", "release", 2048],
+    ["languages", "languages", 128],
+    ["contributors", "contributors", 512],
+    ["readme", "readme", 1024],
+  ] as const)(
+    "bounds %s independently without caching a rejected body",
+    async (endpoint, key, kib) => {
+      const baseline = await details(project, fixture().fetcher);
+      if (!baseline) throw new Error("Missing fixture");
+      const f = fixture();
+      const field = url + "/" + endpoint;
+      const data = f.responses[field];
+      testCache.entries = new Map();
+      try {
+        f.responses[field] = new Response(padded(data, kib * 1024 + 1));
+        expect(await details(project, f.fetcher)).toEqual({
+          ...baseline,
+          [key]: null,
+        });
+        expect(testCache.entries.size).toBe(3);
+        f.calls.length = 0;
+        f.responses[field] = new Response(padded(data, kib * 1024));
+        expect(await details(project, f.fetcher)).toEqual(baseline);
+        expect(f.calls).toEqual([url, field]);
+        expect(testCache.entries.size).toBe(4);
+        expect(JSON.stringify([...testCache.entries.values()])).not.toContain(
+          hidden,
+        );
+      } finally {
+        testCache.entries = undefined;
+      }
+    },
+  );
+
+  test("rejects over-limit collections before looking at even the first item", async () => {
+    let reads = 0;
+    function tracked<T extends object>(value: T, key: string) {
+      Object.defineProperty(value, key, {
+        enumerable: true,
+        get() {
+          reads++;
+          return null;
+        },
+      });
+      return value;
+    }
+    const original = JSON.parse;
+    const parse = spyOn(JSON, "parse").mockImplementation((text) => {
+      const data = original(text);
+      if (data?.topics) data.topics = tracked(new Array(21).fill(null), "0");
+      if (Array.isArray(data)) return tracked(new Array(31).fill(null), "0");
+      if (data?.Rust)
+        return tracked(
+          Object.fromEntries(
+            Array.from({ length: 129 }, (_, i) => [String(i), -1]),
+          ),
+          "0",
+        );
+      return data;
+    });
+    try {
+      const data = await details(project, fixture().fetcher);
+      expect(data).toMatchObject({
+        stars: 0,
+        topics: [],
+        release: null,
+        contributors: null,
+        languages: null,
+        readme,
+      });
+      expect(reads).toBe(0);
+    } finally {
+      parse.mockRestore();
+    }
+  });
+
+  test("accepts the full first page, maximum topics and language records", async () => {
+    const topics = Array(20).fill("x".repeat(50));
+    const f = fixture({ ...metadata, topics }, [
+      ...Array(29).fill(null),
+      published,
+    ]);
+    const languages = Object.fromEntries(
+      Array.from({ length: 128 }, (_, i) => [String(i).padStart(64, "x"), 10]),
+    );
+    f.responses[url + "/contributors"] = Array(30).fill(user);
+    f.responses[url + "/languages"] = languages;
+    const data = await details(project, f.fetcher);
+    expect(data?.topics).toEqual(topics);
+    expect(data?.contributors).toHaveLength(30);
+    expect(data?.release?.name).toBe(published.name);
+    expect(data?.languages).toEqual(languages);
+  });
+
+  test("oversized display fields cannot produce partial counts, percentages or a later release", async () => {
+    const long = "x".repeat(4097);
+    const f = fixture(
+      { ...metadata, topics: [long], homepage: "https://example.org/" + long },
+      [{ ...published, name: long }, published],
+    );
+    f.responses[url + "/contributors"] = [user, { ...user, login: long }];
+    f.responses[url + "/languages"] = { Rust: 10, ["a".repeat(65)]: 5 };
+    expect(await details(project, f.fetcher)).toMatchObject({
+      topics: [],
+      homepage: null,
+      contributors: null,
+      languages: null,
+      release: null,
+      stars: 0,
+      readme,
+    });
   });
 });

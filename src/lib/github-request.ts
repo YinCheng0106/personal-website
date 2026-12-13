@@ -1,10 +1,11 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { unstable_cache } from "next/cache";
 
 export type GitHubFetch = (
   input: string,
-  init?: RequestInit & { next?: { revalidate: number } },
+  init?: RequestInit,
 ) => Promise<Response>;
 
 type Section =
@@ -20,6 +21,7 @@ type Failure =
   | "authorization"
   | "restricted"
   | "timeout"
+  | "oversized"
   | "network"
   | "upstream"
   | "malformed"
@@ -27,6 +29,15 @@ type Failure =
 export type Result<T> =
   | { status: "ok"; data: T }
   | { status: Failure; data: null };
+
+const bodyBytes = {
+  summary: 256 * 1024,
+  detail: 256 * 1024,
+  releases: 2 * 1024 * 1024,
+  languages: 128 * 1024,
+  contributors: 512 * 1024,
+  readme: 1024 * 1024,
+} satisfies Record<Section, number>;
 
 const requestMs = 2500;
 const minute = 60_000;
@@ -72,44 +83,84 @@ function retryAfter(value: string | null, now: number) {
   return date > now && new Date(date).toUTCString() === value ? date : 0;
 }
 
-// A plain 403 is not evidence of throttling. Inspect only a small JSON
-// message, never propagate the text or read an unlimited error stream.
-async function messageLimit(
+// Count decoded bytes, including on compressed responses. A possibly encoded
+// Content-Length is only an allocation hint. Decode once, after EOF.
+async function readJson(
   response: Response,
   signal: AbortSignal,
-): Promise<Limit | undefined> {
+  limit: number,
+): Promise<Result<unknown>> {
   const reader = response.body?.getReader();
-  if (!reader) return;
+  if (!reader) return { status: "malformed", data: null };
   const cancel = () => {
     void reader.cancel().catch(() => {});
   };
   signal.addEventListener("abort", cancel, { once: true });
-  const buffer = new Uint8Array(4096);
-  let size = 0;
+  let complete = false;
   try {
+    const hint = Number(response.headers.get("content-length"));
+    let bytes = new Uint8Array(
+      Math.min(limit, hint > 0 ? Math.min(hint, 65536) : 4096),
+    );
+    let size = 0;
+    let emptyChunks = 0;
     while (true) {
       const { done, value } = await reader.read();
+      if (signal.aborted) return { status: "timeout", data: null };
       if (done) break;
-      if (!value.length || size + value.length > buffer.length) return;
-      buffer.set(value, size);
-      size += value.length;
+      // An immediately resolving stream of empty chunks can starve timers.
+      if (!value.byteLength) {
+        if (++emptyChunks > 16) return { status: "malformed", data: null };
+        continue;
+      }
+      emptyChunks = 0;
+      if (size + value.byteLength > limit)
+        return { status: "oversized", data: null };
+      if (size + value.byteLength > bytes.length) {
+        const capacity = Math.max(size + value.byteLength, bytes.length * 2);
+        const next = new Uint8Array(Math.min(limit, capacity));
+        next.set(bytes);
+        bytes = next;
+      }
+      bytes.set(value, size);
+      size += value.byteLength;
     }
-    const message = JSON.parse(
-      new TextDecoder().decode(buffer.subarray(0, size)),
-    )?.message;
+    complete = true;
+    try {
+      const body = new TextDecoder("utf-8", { fatal: true }).decode(
+        bytes.subarray(0, size),
+      );
+      return { status: "ok", data: JSON.parse(body) };
+    } catch {
+      return { status: "malformed", data: null };
+    }
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    if (!complete && !signal.aborted) cancel();
+    reader.releaseLock();
+  }
+}
+
+// A plain 403 is not evidence of throttling.
+async function messageLimit(
+  response: Response,
+  signal: AbortSignal,
+): Promise<Limit | undefined> {
+  try {
+    const { data } = await readJson(response, signal, 4096);
+    if (!data || typeof data !== "object" || !("message" in data)) return;
+    const { message } = data;
     if (typeof message !== "string") return;
     if (/\bsecondary rate limit\b/i.test(message)) return "secondary-limit";
     if (/\bAPI rate limit exceeded\b/i.test(message)) return "primary-limit";
   } catch {
     // No usable message. Classify by status and headers alone.
-  } finally {
-    signal.removeEventListener("abort", cancel);
-    cancel();
   }
 }
 
 async function readResponse(
   response: Response,
+  section: Section,
   scope: Scope,
   signal: AbortSignal,
 ): Promise<Result<unknown>> {
@@ -149,20 +200,25 @@ async function readResponse(
   }
   if (remaining === 0 && reset > now)
     pause(scope, { status: "primary-limit", until: reset });
-  const body = await response.text();
-  try {
-    return { status: "ok", data: JSON.parse(body) };
-  } catch {
-    return { status: "malformed", data: null };
+  return readJson(response, signal, bodyBytes[section]);
+}
+
+// Next's fetch cache can clone and buffer the original stream even when the
+// consumer stops reading. Cache only the bounded projection. Reject failures
+// so a failed refresh cannot overwrite the last successful value.
+class ReadFailure extends Error {
+  constructor(readonly status: Failure) {
+    super(status);
   }
 }
 
-export async function request(
+export async function request<T>(
   fetcher: GitHubFetch,
   repo: string,
   section: Section,
   deadline: number,
-): Promise<Result<unknown>> {
+  project: (value: unknown) => Result<T>,
+): Promise<Result<T>> {
   const started = performance.now();
   const metadata = section === "summary" || section === "detail";
   const token = metadata ? process.env.GITHUB_TOKEN : undefined;
@@ -178,7 +234,11 @@ export async function request(
 
   const controller = new AbortController();
   const { signal } = controller;
-  const run = async (): Promise<Result<unknown>> => {
+  const load = async (): Promise<Result<T>> => {
+    if (signal.aborted || performance.now() >= end)
+      return { status: "timeout", data: null };
+    if (scope.cooldown && scope.cooldown.until > Date.now())
+      return { status: scope.cooldown.status, data: null };
     const url = `https://api.github.com/repos/${repo}${metadata ? "" : "/" + section}`;
     const response = await fetcher(url, {
       headers: {
@@ -187,33 +247,73 @@ export async function request(
       },
       signal,
       redirect: "error",
-      ...(section === "detail"
-        ? { cache: "no-store" }
-        : { next: { revalidate: section === "contributors" ? 3600 : 300 } }),
+      cache: "no-store",
     });
     if (signal.aborted) {
       void response.body?.cancel().catch(() => {});
       return { status: "timeout", data: null };
     }
-    return readResponse(response, scope, signal);
+    const raw = await readResponse(response, section, scope, signal);
+    return raw.status === "ok" ? project(raw.data) : raw;
   };
 
-  // One timer covers headers and body, even if a cache or transport ignores
-  // abort. Late settlement cannot replace a result or reject the render.
+  // A stale hit may settle the caller before the refresh finishes. Keep the
+  // same absolute deadline alive for that read, including its body.
   scope.pending++;
-  const result = await new Promise<Result<unknown>>((resolve) => {
+  const result = await new Promise<Result<T>>((resolve) => {
+    let reading = false;
+    let settled = false;
+    let summaryFailure: ReadFailure | undefined;
     const expire = () => {
       resolve({ status: "timeout", data: null });
       controller.abort();
     };
     const timer = setTimeout(expire, Math.ceil(remaining));
-    const finish = (value: Result<unknown>) => {
+    const read = async () => {
+      reading = true;
+      try {
+        const value = await load();
+        if (signal.aborted || performance.now() >= end)
+          throw new ReadFailure("timeout");
+        if (value.status !== "ok") throw new ReadFailure(value.status);
+        return value;
+      } catch (error) {
+        // Next may log a stale revalidation error. Never pass through upstream errors.
+        const failure =
+          error instanceof ReadFailure ? error : new ReadFailure("network");
+        if (section === "summary") summaryFailure = failure;
+        throw failure;
+      } finally {
+        reading = false;
+        if (settled) clearTimeout(timer);
+      }
+    };
+    const run = async () => {
+      if (section === "detail") return read();
+      const key = createHash("sha256")
+        .update(JSON.stringify(["github-v1", repo, section, token]))
+        .digest("hex");
+      const value = await unstable_cache(read, [key], {
+        revalidate: section === "contributors" ? 3600 : 300,
+      })();
+      // During ISR Next awaits a stale refresh, but returns the previous
+      // success on rejection. A failed public check must win over that value.
+      if (summaryFailure) throw summaryFailure;
+      return value;
+    };
+    const finish = (value: Result<T>) => {
+      settled = true;
       if (signal.aborted) return;
-      clearTimeout(timer);
+      if (!reading) clearTimeout(timer);
       if (performance.now() >= end) expire();
       else resolve(value);
     };
-    run().then(finish, () => finish({ status: "network", data: null }));
+    run().then(finish, (error) =>
+      finish({
+        status: error instanceof ReadFailure ? error.status : "network",
+        data: null,
+      }),
+    );
   });
   scope.pending--;
   if (
