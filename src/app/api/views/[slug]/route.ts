@@ -1,25 +1,13 @@
-import { redis } from "@/lib/redis";
+import { getRedis } from "@/lib/redis";
+import { createViewHandler } from "@/lib/view-counter";
 
-const key = (slug: string) => `views:${slug}`;
+const handle = createViewHandler(getRedis);
 
-export async function GET(
-  _request: Request,
+async function views(
+  request: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
-  const { slug } = await params;
-  if (!redis) return Response.json({ views: null });
-
-  const views = await redis.get<number>(key(slug));
-  return Response.json({ views: views ?? 0 });
+  return handle(request, (await params).slug);
 }
 
-export async function POST(
-  _request: Request,
-  { params }: { params: Promise<{ slug: string }> },
-) {
-  const { slug } = await params;
-  if (!redis) return Response.json({ views: null });
-
-  const views = await redis.incr(key(slug));
-  return Response.json({ views });
-}
+export { views as GET, views as POST };

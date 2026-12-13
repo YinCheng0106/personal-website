@@ -2,37 +2,29 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@iconify-icon/react";
+import { loadViews } from "./viewCounterRequest";
 
 interface Props {
   slug: string;
 }
 
 export function ViewCounter({ slug }: Props) {
+  return <ArticleViews key={slug} slug={slug} />;
+}
+
+function ArticleViews({ slug }: Props) {
   const [views, setViews] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
-    const sessionKey = `viewed:${slug}`;
-    // 同一個瀏覽階段只計數一次，其餘只讀取
-    const method = sessionStorage.getItem(sessionKey) ? "GET" : "POST";
-
-    fetch(`/api/views/${encodeURIComponent(slug)}`, { method })
-      .then((res) => res.json())
-      .then((data: { views: number | null }) => {
-        if (!active) return;
-        setViews(data.views);
-        if (method === "POST" && data.views !== null) {
-          sessionStorage.setItem(sessionKey, "1");
-        }
-      })
-      .catch(() => {});
-
+    loadViews(slug).then((count) => {
+      if (active) setViews(count);
+    });
     return () => {
       active = false;
     };
   }, [slug]);
 
-  // 未設定後端（views 為 null）時不顯示，避免破壞版面
   if (views === null) return null;
 
   return (
