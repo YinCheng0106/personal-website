@@ -1,3 +1,4 @@
+import "@/lib/github-cache.fixture";
 import { expect, mock, test } from "bun:test";
 import { Children, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

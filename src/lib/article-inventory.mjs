@@ -29,6 +29,7 @@ export const FrontmatterSchema = z.strictObject({
   category: taxonomy,
   tags: z
     .array(taxonomy)
+    .max(32)
     .refine((v) => new Set(v).size === v.length)
     .default([]),
   draft: z.boolean().default(false),
@@ -61,8 +62,10 @@ function parseArticle(file, source) {
   }
   const result = FrontmatterSchema.safeParse(parsed.data);
   if (!result.success) {
-    const fields = result.error.issues.map(
-      (issue) => issue.path.join(".") || "(root)",
+    const fields = result.error.issues.map((issue) =>
+      issue.path[0] === "tags" && issue.code === "too_big"
+        ? `tags (maximum ${issue.maximum})`
+        : issue.path.join(".") || "(root)",
     );
     throw new Error(`Invalid frontmatter in ${file}: ${fields.join(", ")}`);
   }

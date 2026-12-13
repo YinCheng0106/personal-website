@@ -6,7 +6,14 @@ export type GitHubReadmeContext = {
   path: string;
 };
 
-export type GitHubReadme = {
+export type GitHubReadme = GitHubReadmeContext & { markdown: string };
+
+const maxMarkdownBytes = 256 * 1024;
+const maxEncodedLength = 4 * Math.ceil(maxMarkdownBytes / 3);
+// Includes GitHub's line wrapping. Bound whitespace before normalization.
+const maxWrappedLength = 384 * 1024;
+
+type Contents = {
   content: string;
   encoding: string;
   path: string;
@@ -17,31 +24,41 @@ export type GitHubReadme = {
 const SAFE_LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 
-export function decodeGitHubReadme(readme: unknown): string | null {
-  if (!readme || typeof readme !== "object") return null;
-
-  const candidate = readme as Partial<GitHubReadme>;
+export function parseGitHubReadme(value: unknown): GitHubReadme | null {
+  if (!value || typeof value !== "object") return null;
+  const { encoding, content, path, html_url, download_url } =
+    value as Partial<Contents>;
   if (
-    candidate.encoding !== "base64" ||
-    typeof candidate.content !== "string" ||
-    candidate.content.length === 0
-  ) {
+    encoding !== "base64" ||
+    typeof content !== "string" ||
+    content.length > maxWrappedLength ||
+    typeof path !== "string" ||
+    path.length > 1024 ||
+    typeof html_url !== "string" ||
+    html_url.length > 4096 ||
+    typeof download_url !== "string" ||
+    download_url.length > 4096
+  )
     return null;
-  }
 
-  const encoded = candidate.content.replace(/\s/g, "");
+  const encoded = content.replace(/\s/g, "");
+  const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
   if (
-    encoded.length === 0 ||
+    !encoded.length ||
+    encoded.length > maxEncodedLength ||
     encoded.length % 4 !== 0 ||
-    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)
-  ) {
+    (encoded.length / 4) * 3 - padding > maxMarkdownBytes ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)
+  )
     return null;
-  }
 
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(
+    const markdown = new TextDecoder("utf-8", { fatal: true }).decode(
       Buffer.from(encoded, "base64"),
     );
+    return markdown
+      ? { markdown, path, htmlUrl: html_url, downloadUrl: download_url }
+      : null;
   } catch {
     return null;
   }
@@ -83,6 +100,7 @@ export function resolveGitHubReadmeUrl(
   attribute: "href" | "src",
   context: GitHubReadmeContext,
 ): string {
+  if (value.length > 4096) return "";
   const input = value.trim();
   if (!input || CONTROL_CHARACTERS.test(input) || input.startsWith("\\")) {
     return "";
@@ -141,16 +159,4 @@ export function createGitHubReadmeUrlTransform(
     if (key !== "href" && key !== "src") return "";
     return resolveGitHubReadmeUrl(value, key, context);
   };
-}
-
-export function isGitHubReadme(value: unknown): value is GitHubReadme {
-  if (!value || typeof value !== "object") return false;
-  const readme = value as Partial<GitHubReadme>;
-  return (
-    readme.encoding === "base64" &&
-    typeof readme.content === "string" &&
-    typeof readme.path === "string" &&
-    typeof readme.html_url === "string" &&
-    typeof readme.download_url === "string"
-  );
 }

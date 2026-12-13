@@ -1,11 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import {
-  decodeGitHubReadme,
-  isGitHubReadme,
-  type GitHubReadme,
-} from "@/lib/github-readme";
+import { parseGitHubReadme } from "@/lib/github-readme";
 import { request, type GitHubFetch, type Result } from "@/lib/github-request";
 import type { GitHubSummary } from "@/lib/github-types";
 import type { ProjectV2 } from "@/lib/project-v2";
@@ -32,7 +28,11 @@ async function inPairs<T, U>(
 }
 
 const count = z.int().nonnegative().optional().catch(undefined);
-const text = z.string().trim().min(1);
+// Pipe through the raw length check before trimming, matching or parsing URLs.
+const text = (max: number) =>
+  z.string().max(max).pipe(z.string().trim().min(1));
+const urlText = z.string().max(4096);
+const pageSize = 30;
 const visibility = z.object({
   visibility: z.enum(["public", "private", "internal"]),
   private: z.boolean(),
@@ -43,16 +43,19 @@ const summary = z.object({
 });
 const repository = summary.extend({
   watchers_count: count,
-  topics: z.array(text).catch([]),
+  topics: z.array(text(50)).max(20).catch([]),
   license: z
     .object({
-      key: z.string().regex(/^[a-z0-9.-]+$/),
-      spdx_id: text,
+      key: z
+        .string()
+        .max(128)
+        .pipe(z.string().regex(/^[a-z0-9.-]+$/)),
+      spdx_id: text(128),
     })
     .nullable()
     .catch(null),
-  homepage: z
-    .httpUrl()
+  homepage: urlText
+    .pipe(z.httpUrl())
     .refine((value) => {
       if (!URL.canParse(value)) return false;
       const url = new URL(value);
@@ -65,26 +68,47 @@ const repository = summary.extend({
 const release = z.object({
   draft: z.literal(false),
   prerelease: z.boolean(),
-  published_at: z.iso.datetime(),
-  tag_name: text,
-  name: z.string().nullable(),
-  html_url: z.string(),
+  published_at: z.string().max(64).pipe(z.iso.datetime()),
+  tag_name: text(256),
+  name: z.string().max(512).nullable(),
+  html_url: urlText,
 });
 
-const contributorAvatar = z
-  .string()
-  .regex(/^https:\/\/avatars\.githubusercontent\.com\/(?:u|in)\/\d+\?v=4$/)
+const contributorAvatar = urlText
+  .pipe(
+    z
+      .string()
+      .regex(/^https:\/\/avatars\.githubusercontent\.com\/(?:u|in)\/\d+\?v=4$/),
+  )
   .nullable()
   .catch(null);
 
 const contributor = z.object({
   id: z.int().positive(),
-  login: text,
-  type: text,
-  html_url: z.string().regex(/^https:\/\/github\.com\/(?:apps\/)?[\w.-]+$/),
+  login: text(128),
+  type: text(64),
+  html_url: urlText.pipe(
+    z.string().regex(/^https:\/\/github\.com\/(?:apps\/)?[\w.-]+$/),
+  ),
   avatar_url: contributorAvatar,
 });
-const languageBytes = z.record(text, z.int().positive());
+const languageBytes = z.record(text(64), z.int().positive());
+
+function languages(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  // Check keys first. Do not materialize entries or validate any byte counts
+  // until we know the entire breakdown fits.
+  let count = 0;
+  for (const key in value) {
+    if (Object.hasOwn(value, key) && (++count > 128 || key.length > 64))
+      return null;
+  }
+  if (!count) return null;
+  const parsed = languageBytes.safeParse(value);
+  return parsed.success && Object.keys(parsed.data).length === count
+    ? parsed.data
+    : null;
+}
 
 async function publicRepository<T>(
   project: ProjectV2,
@@ -101,16 +125,21 @@ async function publicRepository<T>(
   }
   const repo = getPrimaryRepository(project)?.repository;
   if (!repo) return { status: "unavailable", data: null };
-  const result = await request(fetcher, repo, section, deadline);
-  if (result.status !== "ok") return result;
-  const access = visibility.safeParse(result.data);
-  if (!access.success) return { status: "malformed", data: null };
-  if (access.data.visibility !== "public" || access.data.private) {
-    return { status: "restricted", data: null };
-  }
-  const metadata = schema.safeParse(result.data);
-  if (!metadata.success) return { status: "malformed", data: null };
-  return { status: "ok", data: { repo, metadata: metadata.data } };
+  return request<{ repo: string; metadata: T }>(
+    fetcher,
+    repo,
+    section,
+    deadline,
+    (value) => {
+      const access = visibility.safeParse(value);
+      if (!access.success) return { status: "malformed", data: null };
+      if (access.data.visibility !== "public" || access.data.private)
+        return { status: "restricted", data: null };
+      const metadata = schema.safeParse(value);
+      if (!metadata.success) return { status: "malformed", data: null };
+      return { status: "ok", data: { repo, metadata: metadata.data } };
+    },
+  );
 }
 
 function counts(data: z.infer<typeof summary>): GitHubSummary {
@@ -154,10 +183,14 @@ export async function getProjectGitHubSummary(
 
 // Keep API order. A published prerelease is eligible and labeled in the UI.
 function firstPublishedRelease(repo: string, value: unknown) {
-  if (!Array.isArray(value)) return null;
+  if (!Array.isArray(value) || value.length > pageSize) return null;
   for (const item of value) {
     const parsed = release.safeParse(item);
-    if (!parsed.success) continue;
+    if (!parsed.success) {
+      if (parsed.error.issues.some((issue) => issue.code === "too_big"))
+        return null;
+      continue;
+    }
     const { name, tag_name, html_url, published_at, prerelease } = parsed.data;
     if (Date.parse(published_at) > Date.now()) continue;
     try {
@@ -185,18 +218,15 @@ function firstPublishedRelease(repo: string, value: unknown) {
 }
 
 function contributors(value: unknown) {
-  if (!Array.isArray(value)) return null;
-  const valid = value.flatMap((item) => {
+  if (!Array.isArray(value) || value.length > pageSize) return null;
+  const valid = [];
+  for (const item of value) {
     const parsed = contributor.safeParse(item);
-    return parsed.success ? [parsed.data] : [];
-  });
+    if (parsed.success) valid.push(parsed.data);
+    else if (parsed.error.issues.some((issue) => issue.code === "too_big"))
+      return null;
+  }
   return value.length && !valid.length ? null : valid;
-}
-
-function readme(value: unknown): GitHubReadme | null {
-  if (!isGitHubReadme(value) || !decodeGitHubReadme(value)) return null;
-  const { content, encoding, path, html_url, download_url } = value;
-  return { content, encoding, path, html_url, download_url };
 }
 
 export async function getProjectGitHubDetails(
@@ -214,11 +244,34 @@ export async function getProjectGitHubDetails(
   );
   if (result.status !== "ok") return result;
   const { repo, metadata: data } = result.data;
-  const [releases, languages, users, file] = await inPairs(
-    ["releases", "languages", "contributors", "readme"] as const,
-    (section) => request(fetcher, repo, section, deadline),
-  );
-  const bytes = languageBytes.safeParse(languages.data);
+  const sections = {
+    releases: (value: unknown) => firstPublishedRelease(repo, value),
+    languages,
+    contributors,
+    readme: parseGitHubReadme,
+  };
+  type Section = keyof typeof sections;
+  type Optional = { [K in Section]: ReturnType<(typeof sections)[K]> };
+  const optional: Optional = {
+    releases: null,
+    languages: null,
+    contributors: null,
+    readme: null,
+  };
+  async function read<K extends Section>(key: K) {
+    const response = await request<Optional[K]>(
+      fetcher,
+      repo,
+      key,
+      deadline,
+      (value) => ({
+        status: "ok",
+        data: sections[key](value) as Optional[K],
+      }),
+    );
+    optional[key] = response.data;
+  }
+  await inPairs(Object.keys(sections) as Section[], read);
   return {
     status: "ok" as const,
     data: {
@@ -227,11 +280,10 @@ export async function getProjectGitHubDetails(
       license: data.license,
       topics: data.topics,
       homepage: data.homepage,
-      release: firstPublishedRelease(repo, releases.data),
-      contributors: contributors(users.data),
-      languages:
-        bytes.success && Object.keys(bytes.data).length ? bytes.data : null,
-      readme: readme(file.data),
+      release: optional.releases,
+      contributors: optional.contributors,
+      languages: optional.languages,
+      readme: optional.readme,
     },
   };
 }
