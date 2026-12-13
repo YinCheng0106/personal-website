@@ -1,3 +1,7 @@
+import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
+import { readArticles } from "./src/lib/article-inventory.mjs";
+import { articleManifest } from "./src/lib/article-manifest.mjs";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   redirects: async () => [
@@ -68,8 +72,26 @@ const nextConfig = {
       "./src/contents/case-studies/yinla-bot.mdx",
     ],
   },
+  // Article pages, discovery and per-article OG images are prerendered.
+  // Keep raw sources (including drafts) out of the runtime artifact.
+  outputFileTracingExcludes: {
+    "/blog": ["./src/contents/posts/*"],
+    "/blog/**": ["./src/contents/posts/*"],
+    "/rss.xml": ["./src/contents/posts/*"],
+    "/sitemap.xml": ["./src/contents/posts/*"],
+  },
   // Load Takumi in Node so Turbopack does not trace the WASM fallback across node_modules.
   serverExternalPackages: ["@takumi-rs/core", "takumi-js"],
 };
 
-export default nextConfig;
+export default function config(phase) {
+  if (phase !== PHASE_PRODUCTION_BUILD) return nextConfig;
+
+  // Both next build entry points compile the same server-only literal. No
+  // generated file can survive a rename, removal or change of draft status.
+  const manifest = articleManifest(readArticles());
+  return {
+    ...nextConfig,
+    compiler: { defineServer: { __PUBLISHED_ARTICLES__: manifest } },
+  };
+}

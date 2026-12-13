@@ -1,24 +1,15 @@
-import fs from "fs";
-import path from "path";
-import matter from "gray-matter";
 import readingTime from "reading-time";
 import { format } from "date-fns";
-import { z } from "zod";
+import type { z } from "zod";
 import GithubSlugger from "github-slugger";
+import {
+  type FrontmatterSchema,
+  publishedArticles,
+  readArticles,
+} from "./article-inventory.mjs";
+import { isArticleSlug } from "./article-manifest.mjs";
 
-const postDirectory = path.join(process.cwd(), "src/contents/posts");
-
-const FrontmatterSchema = z.object({
-  title: z.string(),
-  date: z.string(),
-  description: z.string(),
-  category: z.string(),
-  tags: z.array(z.string()).default([]),
-  draft: z.boolean().default(false),
-  cover: z.string().optional(),
-  series: z.string().optional(),
-  updated: z.string().optional(),
-});
+declare const __PUBLISHED_ARTICLES__: string;
 
 export type Frontmatter = z.infer<typeof FrontmatterSchema>;
 
@@ -32,36 +23,22 @@ export type Post = PostMeta & {
   content: string;
 };
 
-function parseFile(fileName: string): Post {
-  const slug = fileName.replace(/\.mdx$/, "");
-  const fullPath = path.join(postDirectory, fileName);
-  const fileContents = fs.readFileSync(fullPath, "utf8");
-  const { data, content } = matter(fileContents);
-
-  const parsed = FrontmatterSchema.safeParse(data);
-  if (!parsed.success) {
-    const issues = parsed.error.issues
-      .map(
-        (issue) => `  - ${issue.path.join(".") || "(root)"}: ${issue.message}`,
-      )
-      .join("\n");
-    throw new Error(`文章 frontmatter 格式錯誤：${fileName}\n${issues}`);
-  }
-
-  const front = parsed.data;
-
-  return {
-    ...front,
-    slug,
-    readingTime: readingTime(fileContents).minutes.toFixed(0) + " 分鐘",
-    formatDate: format(new Date(front.date), "yyyy-MM-dd"),
-    content,
-  };
+function visibleArticles() {
+  const articles = readArticles();
+  return process.env.NODE_ENV === "production"
+    ? publishedArticles(articles, __PUBLISHED_ARTICLES__)
+    : articles;
 }
 
-// 草稿只在開發環境顯示，正式環境一律隱藏
-function isVisible(post: Pick<Post, "draft">): boolean {
-  return process.env.NODE_ENV !== "production" || !post.draft;
+function toPost({
+  source,
+  ...article
+}: ReturnType<typeof readArticles>[number]): Post {
+  return {
+    ...article,
+    readingTime: readingTime(source).minutes.toFixed(0) + " 分鐘",
+    formatDate: format(new Date(article.date), "yyyy-MM-dd"),
+  };
 }
 
 function stripContent(post: Post): PostMeta {
@@ -72,24 +49,17 @@ function stripContent(post: Post): PostMeta {
 
 /** 列表用：只回傳 metadata（不含 content），依日期新到舊排序、過濾草稿 */
 export function getAllPostsMeta(): PostMeta[] {
-  return fs
-    .readdirSync(postDirectory)
-    .filter((fileName) => fileName.endsWith(".mdx"))
-    .map(parseFile)
-    .filter(isVisible)
+  return visibleArticles()
+    .map(toPost)
     .map(stripContent)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
 /** 單篇用：回傳完整內容（含 content）。找不到或正式環境的草稿回傳 null */
 export function getPostBySlug(slug: string): Post | null {
-  const fullPath = path.join(postDirectory, `${slug}.mdx`);
-  if (!fs.existsSync(fullPath)) return null;
-
-  const post = parseFile(`${slug}.mdx`);
-  if (!isVisible(post)) return null;
-
-  return post;
+  if (!isArticleSlug(slug)) return null;
+  const article = visibleArticles().find((post) => post.slug === slug);
+  return article ? toPost(article) : null;
 }
 
 export type Taxonomy = { name: string; count: number };

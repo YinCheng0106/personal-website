@@ -1,27 +1,20 @@
 import "server-only";
-import { getAllPostsMeta, type PostMeta } from "@/lib/posts";
+import { isArticleSlug, parseArticleManifest } from "./article-manifest.mjs";
 
-type Inventory = () => Pick<PostMeta, "slug" | "draft">[];
+declare const __PUBLISHED_ARTICLES__: string;
+
 type Store = {
   get(key: string): Promise<unknown>;
   eval(script: string, keys: string[], args: number[]): Promise<unknown>;
 };
 
-export function publishedSlugs(posts: Inventory) {
-  return new Set(
-    posts()
-      .filter((post) => !post.draft)
-      .map((post) => post.slug),
-  );
-}
-
-// No request value reaches a filesystem API. Only production has immutable content.
 let published: Set<string> | undefined;
-function isPublished(slug: string) {
+async function isPublished(slug: string) {
   if (process.env.NODE_ENV !== "production") {
-    return publishedSlugs(getAllPostsMeta).has(slug);
+    const { readArticles } = await import("./article-inventory.mjs");
+    return readArticles().some((post) => !post.draft && post.slug === slug);
   }
-  published ??= publishedSlugs(getAllPostsMeta);
+  published ??= parseArticleManifest(__PUBLISHED_ARTICLES__);
   return published.has(slug);
 }
 
@@ -125,18 +118,14 @@ function requestBudget(limit: number) {
 
 export function createViewHandler(
   connect: () => Store | null,
-  allowed = isPublished,
+  allowed: (slug: string) => boolean | Promise<boolean> = isPublished,
   now = Date.now,
 ) {
   const reads = requestBudget(60);
   const writes = requestBudget(30);
   return async (request: Request, slug: string) => {
     try {
-      if (
-        slug.length > 96 ||
-        !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
-        !allowed(slug)
-      ) {
+      if (!isArticleSlug(slug) || !(await allowed(slug))) {
         return reply(404, { error: "not_found" });
       }
       const post = request.method === "POST";

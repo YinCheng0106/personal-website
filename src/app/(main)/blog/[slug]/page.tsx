@@ -16,6 +16,7 @@ import {
   getPostsBySeries,
   getRelatedPosts,
 } from "@/lib/posts";
+import { serializeJsonLd } from "@/lib/json-ld";
 import { siteConfig } from "@/lib/site";
 import { rehypeBlogHeadings } from "@/lib/rehype-blog-headings";
 
@@ -98,7 +99,10 @@ export default async function PostPage({ params }: Props) {
     source: post.content,
     components: MDXComponents(),
     options: {
+      parseFrontmatter: false,
+      blockJS: true,
       mdxOptions: {
+        useDynamicImport: false,
         remarkPlugins: [remarkGfm],
         rehypePlugins: [
           rehypeSlug,
@@ -138,7 +142,7 @@ export default async function PostPage({ params }: Props) {
       <ReadingProgress />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6">
         <div className="flex justify-center gap-12">
