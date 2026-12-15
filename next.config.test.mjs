@@ -69,3 +69,21 @@ test("only the production compiler receives a freshly derived article manifest",
   expect(configure("phase-development-server").compiler).toBeUndefined();
   expect(configure("phase-production-server").compiler).toBeUndefined();
 });
+
+test("one global rule sets the baseline without duplicate or competing policies", async () => {
+  expect(config.poweredByHeader).toBe(false);
+  expect(await config.headers()).toEqual([
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        {
+          key: "Permissions-Policy",
+          value: "camera=(), microphone=(), geolocation=()",
+        },
+      ],
+    },
+  ]);
+});

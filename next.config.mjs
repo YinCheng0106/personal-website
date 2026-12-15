@@ -4,6 +4,7 @@ import { articleManifest } from "./src/lib/article-manifest.mjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   redirects: async () => [
     {
       source: "/projects/yinla-bot-website",
@@ -16,19 +17,20 @@ const nextConfig = {
       permanent: true,
     },
   ],
-  headers: async () => {
-    return [
-      {
-        source: "/:path*",
-        headers: [
-          {
-            key: "X-Frame-Options",
-            value: "DENY",
-          },
-        ],
-      },
-    ]
-  },
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        {
+          key: "Permissions-Policy",
+          value: "camera=(), microphone=(), geolocation=()",
+        },
+      ],
+    },
+  ],
   pageExtensions: ["js", "jsx", "ts", "tsx", "md", "mdx"],
   images: {
     // GitHub's public contributors API returns user and integration avatars.
