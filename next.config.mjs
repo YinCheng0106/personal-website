@@ -86,7 +86,55 @@ const nextConfig = {
   serverExternalPackages: ["@takumi-rs/core", "takumi-js"],
 };
 
-export default function config(phase) {
+// Evaluate at build time only. The Preview branch uses the project's existing
+// deployment protection. Do not promote an evaluation build to Production.
+function evaluationHeaders(env) {
+  const preview =
+    env.VERCEL === "1" &&
+    env.VERCEL_ENV === "preview" &&
+    env.VERCEL_GIT_COMMIT_REF === "fix/csp-report-only";
+  const local =
+    !env.VERCEL && !env.VERCEL_ENV && env.CSP_REPORT_ONLY_LOCAL === "1";
+  if (!preview && !local) return [];
+
+  // Static HTML and ISR include inline Next.js Flight scripts. This allowlist
+  // is for compatibility diagnostics only. README image hosts are untrusted.
+  const policy = [
+    "default-src 'none'",
+    "base-uri 'none'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "script-src-attr 'none'",
+    "style-src 'self' 'unsafe-inline'",
+    "style-src-attr 'unsafe-inline'",
+    "img-src 'self'",
+    "font-src 'self'",
+    "connect-src 'self' https://api.iconify.design https://api.simplesvg.com https://api.unisvg.com",
+    "frame-src https://giscus.app",
+    "worker-src 'none'",
+    "media-src 'none'",
+    "manifest-src 'none'",
+  ].join("; ");
+
+  // Match HTML navigations, including unknown paths that render the 404.
+  // Exclude handlers, redirects and public files even on direct navigation.
+  return [
+    {
+      source:
+        "/((?!api(?:/|$)|_next/|_vercel/|bot$|projects/yinla-bot-website$|(?:.*/)?og$|.*\\.(?:xml|txt|ico|png|jpg|ttf)$).*)",
+      has: [{ type: "header", key: "accept", value: ".*text/html.*" }],
+      missing: [
+        { type: "header", key: "rsc" },
+        { type: "query", key: "_rsc" },
+      ],
+      headers: [{ key: "Content-Security-Policy-Report-Only", value: policy }],
+    },
+  ];
+}
+
+export default function config(phase, { env = process.env } = {}) {
   if (phase !== PHASE_PRODUCTION_BUILD) return nextConfig;
 
   // Both next build entry points compile the same server-only literal. No
@@ -94,6 +142,10 @@ export default function config(phase) {
   const manifest = articleManifest(readArticles());
   return {
     ...nextConfig,
+    headers: async () => [
+      ...(await nextConfig.headers()),
+      ...evaluationHeaders(env),
+    ],
     compiler: { defineServer: { __PUBLISHED_ARTICLES__: manifest } },
   };
 }
