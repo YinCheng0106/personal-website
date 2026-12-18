@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readdirSync, statSync } from "node:fs";
 import { ImageOptimizerCache } from "next/dist/server/image-optimizer.js";
 import { imageConfigDefault } from "next/dist/shared/lib/image-config.js";
 import { match } from "next/dist/compiled/path-to-regexp/index.js";
@@ -73,102 +74,57 @@ test("only the production compiler receives a freshly derived article manifest",
 
 test("one global rule sets the baseline without duplicate or competing policies", async () => {
   expect(config.poweredByHeader).toBe(false);
-  expect(await config.headers()).toEqual([
-    {
-      source: "/:path*",
-      headers: [
-        { key: "X-Frame-Options", value: "DENY" },
-        { key: "X-Content-Type-Options", value: "nosniff" },
-        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-        {
-          key: "Permissions-Policy",
-          value: "camera=(), microphone=(), geolocation=()",
-        },
-      ],
-    },
-  ]);
+  const [baseline] = await config.headers();
+  expect(baseline).toEqual({
+    source: "/:path*",
+    headers: [
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      {
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=()",
+      },
+    ],
+  });
 });
 
-const previewEnv = {
-  VERCEL: "1",
-  VERCEL_ENV: "preview",
-  VERCEL_GIT_COMMIT_REF: "fix/csp-report-only",
-};
-
-async function buildHeaders(env) {
-  return configure("phase-production-build", { env }).headers();
-}
-
-test("only the evaluation branch Preview and explicit local builds opt in", async () => {
-  const baseline = await config.headers();
-  for (const env of [
-    {},
-    { ...previewEnv, VERCEL_ENV: "production", CSP_REPORT_ONLY_LOCAL: "1" },
-    { ...previewEnv, VERCEL_GIT_COMMIT_REF: "main" },
-    { VERCEL: "1", CSP_REPORT_ONLY_LOCAL: "1" },
-    { VERCEL_ENV: "production", CSP_REPORT_ONLY_LOCAL: "1" },
+test("serve one minimal document policy across build and server phases", async () => {
+  const rules = await config.headers();
+  expect(rules).toHaveLength(2);
+  for (const phase of [
+    "phase-production-build",
+    "phase-production-server",
+    "phase-development-server",
   ]) {
-    expect(await buildHeaders(env)).toEqual(baseline);
+    expect(await configure(phase).headers()).toEqual(rules);
   }
-  const local = await buildHeaders({ CSP_REPORT_ONLY_LOCAL: "1" });
-  expect(local).toHaveLength(2);
-  expect(local).toEqual(await buildHeaders(previewEnv));
-  expect(local.slice(0, 1)).toEqual(baseline);
+  expect(rules[1]).toEqual({
+    source: expect.any(String),
+    headers: [
+      {
+        key: "Content-Security-Policy",
+        value:
+          "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      },
+    ],
+  });
   expect(images.contentSecurityPolicy).toBe(
     "script-src 'none'; frame-src 'none'; sandbox;",
   );
 });
 
-test("report-only policy has unique directives and no reporting destination", async () => {
-  const { headers } = (await buildHeaders(previewEnv))[1];
-  expect(headers).toHaveLength(1);
-  expect(headers[0].key).toBe("Content-Security-Policy-Report-Only");
-  const entries = headers[0].value.split("; ").map((rule) => {
-    const [name, ...sources] = rule.split(" ");
-    expect(sources.length).toBeGreaterThan(0);
-    expect(new Set(sources).size).toBe(sources.length);
-    for (const source of sources) {
-      expect(source).toMatch(
-        /^('(none|self|unsafe-inline)'|https:\/\/[a-z.-]+)$/,
-      );
-    }
-    if (sources.includes("'none'")) expect(sources).toHaveLength(1);
-    return [name, sources.join(" ")];
-  });
-  expect(new Set(entries.map(([name]) => name)).size).toBe(entries.length);
-  expect(Object.fromEntries(entries)).toEqual({
-    "default-src": "'none'",
-    "base-uri": "'none'",
-    "object-src": "'none'",
-    "frame-ancestors": "'none'",
-    "form-action": "'self'",
-    "script-src": "'self' 'unsafe-inline'",
-    "script-src-attr": "'none'",
-    "style-src": "'self' 'unsafe-inline'",
-    "style-src-attr": "'unsafe-inline'",
-    "img-src": "'self'",
-    "font-src": "'self'",
-    "connect-src":
-      "'self' https://api.iconify.design https://api.simplesvg.com https://api.unisvg.com",
-    "frame-src": "https://giscus.app",
-    "worker-src": "'none'",
-    "media-src": "'none'",
-    "manifest-src": "'none'",
-  });
-});
-
-test("restrict the evaluation header to HTML navigations outside asset and handler paths", async () => {
-  const [, rule] = await buildHeaders(previewEnv);
-  expect(rule.has).toEqual([
-    { type: "header", key: "accept", value: ".*text/html.*" },
-  ]);
-  expect(rule.missing).toEqual([
-    { type: "header", key: "rsc" },
-    { type: "query", key: "_rsc" },
-  ]);
+test("cover document paths, including dotted taxonomy values and missing pages", async () => {
+  const [, rule] = await config.headers();
   const matches = match(rule.source);
   for (const path of [
     "/",
+    "/about",
+    "/link",
+    "/blog",
+    "/blog/category/開發",
+    "/blog/series/intro",
+    "/blog/tag/og",
     "/projects",
     "/projects/dpip",
     "/projects/dpip/case-study",
@@ -176,23 +132,37 @@ test("restrict the evaluation header to HTML navigations outside asset and handl
     "/blog/first-post",
     "/time",
     "/stars",
+    "/missing/nested",
+    "/missing.png",
+    "/blog/tag/file.txt",
   ]) {
     expect(matches(path)).toBeTruthy();
   }
+});
+
+test("exclude assets, handlers and redirects from the document policy", async () => {
+  const [, rule] = await config.headers();
+  const matches = match(rule.source);
   for (const path of [
     "/api/views/first-post",
+    "/_vercel/insights/script.js",
     "/_next/image",
     "/_next/static/example.css",
     "/_next/static/chunks/example.js",
-    "/fonts/NotoSerifTC-Bold.ttf",
-    "/me/avatar.jpg",
-    "/projects/yinla-bot/logo.png",
+    ...readdirSync("public", { recursive: true })
+      .filter((file) => statSync(`public/${file}`).isFile())
+      .map((file) => `/${file}`),
     "/favicon.ico",
     "/sitemap.xml",
     "/rss.xml",
     "/robots.txt",
     "/og",
+    "/about/og",
+    "/blog/og",
+    "/projects/og",
+    "/projects/dpip/og",
     "/blog/first-post/og",
+    "/projects/yinla-bot-website/og",
     "/projects/yinla-bot-website",
     "/bot",
   ]) {

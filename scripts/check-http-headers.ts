@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { computeCacheBustingSearchParam } from "next/dist/shared/lib/router/utils/cache-busting-search-param.js";
 
 // Run against a local production build with the views backend disabled.
 // Only use loopback and never follow redirects (including /bot).
@@ -7,18 +8,22 @@ const port = process.env.PORT ?? "3000";
 assert.match(port, /^\d{1,5}$/);
 const origin = `http://127.0.0.1:${port}`;
 
-// Pass --report-only only when serving the explicitly opted-in build.
-const reportOnly = process.argv.includes("--report-only");
+const documentPolicy =
+  "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 const reportHeader = "content-security-policy-report-only";
 const imagePolicy = "script-src 'none'; frame-src 'none'; sandbox;";
 
-async function check(path: string, mime: string, status = 200) {
+async function check(
+  path: string,
+  mime: string,
+  status = 200,
+  requestHeaders: Record<string, string> = { Accept: "text/html" },
+) {
   const url = new URL(path, origin);
   assert.equal(url.origin, origin);
   const response = await fetch(url, {
     redirect: "manual",
-    headers:
-      mime === "text/x-component" ? { RSC: "1" } : { Accept: "text/html" },
+    headers: requestHeaders,
     signal: AbortSignal.timeout(15000),
   });
   const { headers } = response;
@@ -39,16 +44,15 @@ async function check(path: string, mime: string, status = 200) {
   assert.equal(headers.get("x-powered-by"), null, path);
   assert.equal(
     headers.get("content-security-policy"),
-    url.pathname === "/_next/image" ? imagePolicy : null,
+    url.pathname === "/_next/image"
+      ? imagePolicy
+      : mime === "text/html" || mime === "text/x-component"
+        ? documentPolicy
+        : null,
     path,
   );
-  if (reportOnly && mime === "text/html") {
-    const policy = headers.get(reportHeader);
-    assert.ok(policy && policy.startsWith("default-src 'none';"), path);
-    assert.doesNotMatch(policy, /report-(uri|to)/i);
-  } else {
-    assert.equal(headers.get(reportHeader), null, path);
-  }
+  assert.equal(headers.get(reportHeader), null, path);
+  assert.equal(headers.get("reporting-endpoints"), null, path);
   console.log(url.pathname, status, mime);
   return response;
 }
@@ -66,11 +70,28 @@ for (const [extension, mime] of Object.entries({
   await check(asset, mime);
 }
 
-await check("/?_rsc", "text/x-component");
+// A query alone is still a document. Flight shares the page path.
+await check("/?_rsc", "text/html", 200, { Accept: "*/*" });
+await check("/?_rsc", "text/x-component", 200, { RSC: "1" });
+// Use the installed router's prefetch key to avoid its canonicalizing 307.
+const prefetchKey = await computeCacheBustingSearchParam(
+  "1",
+  undefined,
+  undefined,
+  undefined,
+);
+await check(`/blog?_rsc=${prefetchKey}`, "text/x-component", 200, {
+  RSC: "1",
+  "Next-Router-Prefetch": "1",
+});
 for (const path of [
   "/projects",
   "/projects/dpip",
   "/projects/dpip/case-study",
+  "/projects/quotamew/case-study",
+  "/projects/personai-api/case-study",
+  "/projects/yinla-bot/case-study",
+  "/blog/category/開發",
   "/blog",
   "/blog/tag/Next.js",
   "/about",
@@ -85,6 +106,7 @@ await check(
 );
 await check("/stars", "text/html", 404);
 await check("/me/avatar.jpg", "image/jpeg");
+await check("/robots.txt", "text/plain");
 await check("/rss.xml", "application/xml");
 await check("/sitemap.xml", "application/xml");
 await check("/blog/first-post", "text/html");
@@ -100,6 +122,7 @@ for (const suffix of ["", "/og"]) {
     headers: { Accept: "text/html" },
   });
   assert.equal(res.headers.get(reportHeader), null);
+  assert.equal(res.headers.get("content-security-policy"), null);
   assert.equal(res.status, 308);
   assert.equal(res.headers.get("location"), "/projects/yinla-bot" + suffix);
 }
@@ -108,6 +131,7 @@ const bot = await fetch(origin + "/bot", {
   headers: { Accept: "text/html" },
 });
 assert.equal(bot.headers.get(reportHeader), null);
+assert.equal(bot.headers.get("content-security-policy"), null);
 assert.equal(bot.status, 301);
 const target = new URL(bot.headers.get("location")!);
 assert.equal(
