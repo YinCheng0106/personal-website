@@ -10,36 +10,40 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { PostMeta } from "@/lib/posts";
 
 interface Props {
   post: PostMeta;
+  heading?: "h2" | "h3";
 }
 
-export function BlobCard({ post }: Props) {
+export function BlobCard({ post, heading: Heading = "h2" }: Props) {
   const reduce = useReducedMotion();
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 40 }}
+      className="blog-card"
+      initial={reduce ? false : { opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
       viewport={{ once: true }}
       whileHover={
         reduce
           ? undefined
-          : { y: -6, transition: { type: "spring", stiffness: 300, damping: 20 } }
+          : {
+              y: -6,
+              transition: { type: "spring", stiffness: 300, damping: 20 },
+            }
       }
     >
-      <Card className="group relative flex h-full flex-1 flex-col overflow-hidden transition-[box-shadow,border-color] duration-300 hover:border-foreground/20 hover:shadow-lg">
+      <Card className="group hover:border-foreground/20 relative flex h-full flex-1 flex-col overflow-hidden transition-[box-shadow,border-color] duration-300 hover:shadow-lg">
         {/* 覆蓋整張卡片的連結，讓卡片任意處可點進文章；tag 連結以 z-10 浮於其上 */}
         <Link
           href={`/blog/${post.slug}`}
           aria-label={post.title}
-          className="absolute inset-0 z-0"
+          className="absolute inset-0 z-1 rounded-xl focus-visible:-outline-offset-4"
         />
         {post.cover && (
           <div className="relative -mt-6 mb-2 aspect-video w-full">
@@ -53,30 +57,42 @@ export function BlobCard({ post }: Props) {
           </div>
         )}
         <CardHeader className="flex-1">
-          <CardTitle className="text-lg font-semibold">{post.title}</CardTitle>
+          <Heading className="text-lg leading-none font-semibold">
+            {post.title}
+          </Heading>
           <CardDescription className="line-clamp-2 text-sm">
             {post.description}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="mt-auto flex flex-col gap-4 text-sm">
-            <div className="text-accent-foreground/50 flex items-center gap-4">
+            <div className="text-muted-foreground flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-1">
-                <Icon icon="mdi:calendar" />
-                {post.formatDate}
+                <Icon
+                  icon="mdi:calendar"
+                  className="size-3.5"
+                  aria-hidden="true"
+                />
+                <span className="sr-only">發布日期</span>
+                <time dateTime={post.date}>{post.formatDate}</time>
               </div>
               <div className="flex items-center gap-1">
-                <Icon icon="mdi:clock-time-four-outline" />
+                <Icon
+                  icon="mdi:clock-time-four-outline"
+                  className="size-3.5"
+                  aria-hidden="true"
+                />
+                <span className="sr-only">閱讀時間</span>
                 {post.readingTime}
               </div>
             </div>
-            <div className="relative z-10 flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
               {post.tags.map((tag) => (
                 <Badge
                   key={tag}
                   asChild
                   variant="secondary"
-                  className="items-center transition-opacity hover:opacity-80"
+                  className="relative z-10 min-h-6 min-w-9 hover:underline"
                 >
                   <Link href={`/blog/tag/${encodeURIComponent(tag)}`}>
                     {tag}

@@ -43,7 +43,7 @@ function Heading({
       {(original ? Number(original[1]) <= 4 : anchor) && id ? (
         <a
           href={`#${id}`}
-          aria-label="連結到此段落"
+          aria-label={`連結到此段落：${id}`}
           className="text-muted-foreground hover:text-foreground ml-2 no-underline opacity-0 transition-opacity group-hover:opacity-100"
         >
           #
@@ -111,7 +111,7 @@ export function MDXComponents(): MDXComponents {
     ),
     a: ({ href, children }) => (
       <Link
-        className="text-primary/50 hover:text-primary transform no-underline transition-colors duration-200"
+        className="text-primary/80 hover:text-primary transform underline underline-offset-2 transition-colors duration-200"
         href={href as string}
       >
         {children}

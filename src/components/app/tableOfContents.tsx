@@ -13,6 +13,17 @@ export function TableOfContents({ headings }: Props) {
   const [activeId, setActiveId] = useState<string>("");
 
   useEffect(() => {
+    // The last section may never reach the observer band at the end of the page.
+    function syncTarget() {
+      const target = document.querySelector(".blog-page article :target");
+      if (target && headings.some(({ slug }) => slug === target.id)) {
+        setActiveId(target.id);
+      }
+    }
+
+    syncTarget();
+    window.addEventListener("hashchange", syncTarget);
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -30,7 +41,10 @@ export function TableOfContents({ headings }: Props) {
       if (element) observer.observe(element);
     }
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("hashchange", syncTarget);
+    };
   }, [headings]);
 
   if (headings.length === 0) return null;
@@ -46,10 +60,11 @@ export function TableOfContents({ headings }: Props) {
           >
             <a
               href={`#${heading.slug}`}
+              aria-current={activeId === heading.slug ? "location" : undefined}
               className={cn(
                 "block leading-snug transition-colors",
                 activeId === heading.slug
-                  ? "text-foreground font-medium"
+                  ? "text-foreground font-medium underline underline-offset-4"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >

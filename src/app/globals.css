@@ -9,20 +9,41 @@ html {
 
 /* A smooth scroll from the preceding Tab can still be running on card focus.
    Keep native keyboard scrolling instant here and across the long README. */
-html:has(.featured-project):has(:focus-visible),
+html:has(.featured-project, .blog-page):has(:focus-visible),
+html:has(.blog-page :target),
 html:has(.project-detail :focus-visible) {
   scroll-behavior: auto;
 }
 
-/* Override Motion's inline entrance styles, including the cold page fade.
-   Reveal the grid together so rapid Tab changes never restart a partial fade. */
+/* WebKit can paint the first Tab before focus interrupts the shell fade.
+   Keep the Blog shell visible and reveal each grid together on keyboard focus
+   so rapid Tab changes never restart a partial card entrance. */
 .page-transition:has(.featured-project, .project-detail):has(:focus-visible),
+.page-transition:has(.blog-page),
+.blog-page:has(:focus-visible) .blog-card,
 #projects:has(.project-link:focus-visible) .featured-project {
   opacity: 1 !important;
 }
 
+.blog-page:has(:focus-visible) .blog-card,
 #projects:has(.project-link:focus-visible) .featured-project {
   transform: none !important;
+}
+
+/* Reserve the existing icon footprint during cold Blog navigation. */
+.page-transition:has(.blog-page) nav a:has(> iconify-icon) {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.blog-page .prose :target {
+  scroll-margin-top: 8px;
+}
+
+/* Heading permalinks and copy controls normally appear only on hover. */
+.blog-page .prose :is(a, button):focus-visible {
+  opacity: 1;
+  transition: none;
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -153,6 +174,8 @@ html:has(.project-detail :focus-visible) {
   .link {
     @apply text-primary/70 hover:text-primary transform transition-colors duration-200;
   }
+  .page-transition:has(.blog-page) a,
+  .blog-page :is(input, button, pre),
   .project-link,
   .project-detail a {
     /* Set the color before focus so link transitions never fade in the outline. */

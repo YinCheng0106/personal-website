@@ -144,7 +144,7 @@ export default async function PostPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
-      <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6">
+      <div className="blog-page mx-auto w-full max-w-7xl px-4 py-16 md:px-6">
         <div className="flex justify-center gap-12">
           <article className="w-full max-w-4xl min-w-0">
             <header className="mb-12 text-center">
@@ -154,22 +154,35 @@ export default async function PostPage({ params }: Props) {
                 {post.title}
               </h1>
               <div className="flex flex-col justify-between gap-4 md:flex-row md:gap-6">
-                <div className="text-accent-foreground/50 flex items-center justify-center gap-4 text-sm">
+                <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-4 text-sm">
                   <Tooltip>
-                    <TooltipTrigger>
-                      <div className="flex items-center gap-1">
-                        <Icon icon="mdi:calendar" />
+                    <TooltipTrigger asChild>
+                      <time
+                        dateTime={post.date}
+                        className="flex items-center gap-1"
+                      >
+                        <Icon
+                          icon="mdi:calendar"
+                          className="size-3.5"
+                          aria-hidden="true"
+                        />
+                        <span className="sr-only">發布日期</span>
                         {post.formatDate}
-                      </div>
+                      </time>
                     </TooltipTrigger>
                     <TooltipContent>
                       <span className="font-bold">發布日期</span>
                     </TooltipContent>
                   </Tooltip>
                   <Tooltip>
-                    <TooltipTrigger>
+                    <TooltipTrigger asChild>
                       <div className="flex items-center gap-1">
-                        <Icon icon="mdi:clock-time-four-outline" />
+                        <Icon
+                          icon="mdi:clock-time-four-outline"
+                          className="size-3.5"
+                          aria-hidden="true"
+                        />
+                        <span className="sr-only">閱讀時間</span>
                         {post.readingTime}
                       </div>
                     </TooltipTrigger>
@@ -183,7 +196,7 @@ export default async function PostPage({ params }: Props) {
                   <Badge
                     asChild
                     variant="default"
-                    className="items-center transition-opacity hover:opacity-80"
+                    className="min-h-6 min-w-9 hover:underline"
                   >
                     <Link
                       href={`/blog/category/${encodeURIComponent(post.category)}`}
@@ -196,7 +209,7 @@ export default async function PostPage({ params }: Props) {
                       key={tag}
                       asChild
                       variant="secondary"
-                      className="items-center transition-opacity hover:opacity-80"
+                      className="min-h-6 min-w-9 hover:underline"
                     >
                       <Link href={`/blog/tag/${encodeURIComponent(tag)}`}>
                         {tag}
@@ -224,7 +237,7 @@ export default async function PostPage({ params }: Props) {
               <Card className="mb-12 gap-3 px-6">
                 <Link
                   href={`/blog/series/${encodeURIComponent(post.series)}`}
-                  className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm transition-colors"
+                  className="text-muted-foreground hover:text-foreground flex min-h-6 items-center gap-2 text-sm transition-colors"
                 >
                   <Icon icon="mdi:bookmark-multiple-outline" />
                   系列文章 · {post.series}
@@ -239,7 +252,7 @@ export default async function PostPage({ params }: Props) {
                       ) : (
                         <Link
                           href={`/blog/${seriesPost.slug}`}
-                          className="link"
+                          className="link inline-block min-h-6"
                         >
                           {index + 1}. {seriesPost.title}
                         </Link>
@@ -267,7 +280,11 @@ export default async function PostPage({ params }: Props) {
                 </h2>
                 <div className="grid gap-6 md:grid-cols-2">
                   {related.map((relatedPost) => (
-                    <BlobCard key={relatedPost.slug} post={relatedPost} />
+                    <BlobCard
+                      key={relatedPost.slug}
+                      post={relatedPost}
+                      heading="h3"
+                    />
                   ))}
                 </div>
               </section>
