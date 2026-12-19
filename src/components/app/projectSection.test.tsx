@@ -78,3 +78,21 @@ test("renders only local card fields and public counts, even during an outage", 
     globalThis.fetch = original;
   }
 });
+
+test("labels zero counts independently and omits unavailable metrics", () => {
+  const project = {
+    slug: "example",
+    title: "Example",
+    summary: "Example project",
+    featured: true,
+  };
+  for (const stats of [{ stars: 0 }, { forks: 0 }, null]) {
+    const html = renderToStaticMarkup(
+      <ProjectCard project={project} stats={stats} />,
+    );
+    expect(html).toContain('href="/projects/example"');
+    expect(html.includes("Stars")).toBe(stats?.stars !== undefined);
+    expect(html.includes("Forks")).toBe(stats?.forks !== undefined);
+    if (stats) expect(html).toMatch(/(?:Stars|Forks)\s*<\/span>0/);
+  }
+});

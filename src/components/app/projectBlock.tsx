@@ -35,7 +35,7 @@ export function ProjectBlock({
       <Link
         href={link}
         target="_self"
-        className="hover:bg-muted/20 block rounded-sm p-5 transition-all duration-300 hover:shadow-md"
+        className="project-link hover:bg-muted/20 block rounded-sm p-5 transition-[background-color,box-shadow] duration-300 hover:shadow-md"
         aria-label={`View ${title} ${type}`}
       >
         <div className="flex items-start justify-center gap-4">
@@ -69,7 +69,7 @@ export function ProjectBlock({
               </Heading>
               <Badge
                 variant="secondary"
-                className="text-muted-foreground group-hover:text-foreground text-xs transition-colors duration-150"
+                className="group-hover:text-foreground text-xs transition-colors duration-150"
               >
                 {type}
               </Badge>

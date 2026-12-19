@@ -84,7 +84,7 @@ export default async function ProjectPage({ params }: Props) {
   ]);
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="project-detail container mx-auto px-4 py-8">
       <header className="grid grid-cols-1 md:flex items-center justify-between border-b pb-4">
         {/* Project Tilte & Slug */}
         <div className="flex items-center gap-4">
@@ -97,7 +97,7 @@ export default async function ProjectPage({ params }: Props) {
             <h1 className="text-3xl font-bold">{project.title}</h1>
             {
               project.slug !== project.title
-                ? <p className="text-gray-600">{project.slug}</p>
+                ? <p className="text-muted-foreground">{project.slug}</p>
                 : null
             }
           </div>
@@ -109,19 +109,22 @@ export default async function ProjectPage({ params }: Props) {
             <div className="flex flex-wrap items-center gap-4">
               {githubStats?.stars !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
-                  <Icon icon="mdi:star-outline" />
+                  <Icon icon="mdi:star-outline" aria-hidden="true" />
+                  <span className="sr-only">Stars </span>
                   {githubStats.stars}
                 </div>
               )}
               {githubStats?.forks !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
-                  <Icon icon="mdi:source-fork" />
+                  <Icon icon="mdi:source-fork" aria-hidden="true" />
+                  <span className="sr-only">Forks </span>
                   {githubStats.forks}
                 </div>
               )}
               {githubStats?.watchers !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
-                  <Icon icon="mdi:eye-outline" />
+                  <Icon icon="mdi:eye-outline" aria-hidden="true" />
+                  <span className="sr-only">Watchers </span>
                   {githubStats.watchers}
                 </div>
               )}
@@ -259,15 +262,16 @@ export default async function ProjectPage({ params }: Props) {
                   <div className="flex items-center gap-2">
                     <Icon
                       icon="mdi:tag-outline"
-                      className="group-hover:text-green-500/20 link text-green-500"
+                      aria-hidden="true"
+                      className="text-green-500"
                       width="24"
                     />
                     <div className="flex flex-col items-start">
-                      <span className="text-base font-bold">
+                      <span className="text-base font-bold underline-offset-4 group-hover:underline">
                         {githubStats.release.name}
                         {githubStats.release.prerelease && "（預發布）"}
                       </span>
-                      <span className="group-hover:text-accent link text-muted-foreground text-xs">
+                      <span className="text-muted-foreground group-hover:text-foreground text-xs transition-colors">
                         {formatDistance(
                           new Date(githubStats.release.published_at),
                           new Date(),
@@ -299,12 +303,12 @@ export default async function ProjectPage({ params }: Props) {
                   href={contributor.html_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="link-accent flex min-w-0 max-w-full flex-wrap items-center gap-2"
+                  className="group link-accent flex min-w-0 max-w-full flex-wrap items-center gap-2"
                 >
                   {contributor.avatar_url && (
                     <Image
                       src={contributor.avatar_url}
-                      alt={contributor.login}
+                      alt=""
                       width={32}
                       height={32}
                       className={
@@ -314,7 +318,7 @@ export default async function ProjectPage({ params }: Props) {
                       }
                     />
                   )}
-                  <span className="min-w-0 max-w-full font-bold [overflow-wrap:anywhere]">
+                  <span className="min-w-0 max-w-full font-bold underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">
                     {contributor.login}
                   </span>
                   {contributor.type === "User" ? (
