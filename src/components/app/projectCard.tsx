@@ -26,7 +26,7 @@ export function ProjectCard({ project, stats }: Props) {
 
   return (
     <motion.div
-      className="h-full"
+      className="featured-project h-full motion-reduce:!transform-none motion-reduce:!opacity-100"
       initial={{ opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}

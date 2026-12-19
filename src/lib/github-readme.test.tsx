@@ -52,6 +52,50 @@ function render(readme: unknown): string | null {
 }
 
 describe("GitHub README rendering", () => {
+  test("unwraps links left empty by HTML stripping or rejected image URLs", () => {
+    const html = render(makeReadme(`
+[](/empty) [   ](/spaces) [<img alt="Logo" src="logo.png">](/html)
+[**<img src="logo.png">**](/nested) [![Logo](javascript:bad)](/unsafe)
+[plain](javascript:bad)
+`));
+    expect(html).not.toMatch(/<a\b|<img\b|javascript:/);
+    expect(html).toContain("plain");
+  });
+
+  test("keeps DPIP's adjacent company names after stripping the HTML logos", () => {
+    const html = render(makeReadme(`
+| | |
+|---|---|
+| [<img alt="巨科資訊有限公司" height="28" src="https://github.com/user-attachments/assets/34875ff1-ace2-4e92-ac32-d98e5717b62e">](https://www.geoscience.com.tw/) | [巨科資訊有限公司](https://www.geoscience.com.tw/) 提供開發與測試所需的設備 |
+| [<img alt="台灣數位串流有限公司" height="28" src="https://branding.twds.com.tw/assets/twds_text_standard.svg">](https://www.twds.com.tw/) | [台灣數位串流有限公司](https://www.twds.com.tw/) 提供雲端運算資源、網路頻寬與技術諮詢 |
+| [<img alt="興創知能股份有限公司" height="28" src="https://www.thinktronltd.com/wp-content/uploads/2024/05/cropped-%E8%88%88%E5%89%B5%E7%9F%A5%E8%83%BD%E8%82%A1%E4%BB%BD%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8logo2023-1-scaled-768x256.png">](https://www.thinktronltd.com/) | [興創知能股份有限公司](https://www.thinktronltd.com/) 提供開發與測試所需的設備 |
+`));
+    expect(html).toContain("<table>");
+    expect(html).not.toContain("<img");
+    for (const [host, name] of [
+      ["www.geoscience.com.tw", "巨科資訊有限公司"],
+      ["www.twds.com.tw", "台灣數位串流有限公司"],
+      ["www.thinktronltd.com", "興創知能股份有限公司"],
+    ]) {
+      expect(html).toContain(
+        `<td></td><td><a href="https://${host}/">${name}</a>`,
+      );
+    }
+  });
+
+  test("retains text, formatted content and safe image links after filtering", () => {
+    const html = render(makeReadme(`
+[Docs](docs.md) [**Guide**](#guide) [\`code\`](#code)
+[<img alt="Logo" src="logo.png">Company](https://example.org)
+[![Project logo](logo.png)](https://example.org/download)
+`));
+    expect(html).toContain('<a href="https://github.com/YINLA-TEAM/YINLA/blob/main/docs.md">Docs</a>');
+    expect(html).toContain('<a href="#guide"><strong>Guide</strong></a>');
+    expect(html).toContain('<a href="#code"><code>code</code></a>');
+    expect(html).toContain('<a href="https://example.org/">Company</a>');
+    expect(html).toContain('<a href="https://example.org/download"><img src="https://raw.githubusercontent.com/YINLA-TEAM/YINLA/main/logo.png" alt="Project logo"');
+  });
+
   test("embeds README titles below the project H1 without changing anchors or text", () => {
     const html = render(makeReadme("# Project title\n\n## Features\n\n### Details"));
     expect(html).not.toMatch(/<h1\b/);

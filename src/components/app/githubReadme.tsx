@@ -2,7 +2,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
 import type { ReactElement } from "react";
-import type { Root } from "hast";
+import type { ElementContent, Root } from "hast";
 import { embedHeadings } from "@/lib/embedded-headings";
 
 import {
@@ -15,6 +15,18 @@ type GitHubReadmeViewProps = {
   readme: GitHubReadme | null | undefined;
 };
 
+// react-markdown passes the node after skipHtml and URL transformation.
+// Check the same image source the renderer uses, including inside formatting.
+function hasLinkContent(node: ElementContent): boolean {
+  if (node.type === "text") return node.value.trim().length > 0;
+  if (node.type !== "element") return false;
+  if (node.tagName === "img") {
+    const { src } = node.properties;
+    return typeof src === "string" && src.length > 0;
+  }
+  return node.children.some(hasLinkContent);
+}
+
 const components: Components = {
   table: ({ children }) => (
     <div
@@ -26,8 +38,12 @@ const components: Components = {
       <table>{children}</table>
     </div>
   ),
-  a: ({ href, children }) =>
-    href ? <a href={href}>{children}</a> : <>{children}</>,
+  a: ({ node, href, children }) =>
+    href && node?.children.some(hasLinkContent) ? (
+      <a href={href}>{children}</a>
+    ) : (
+      <>{children}</>
+    ),
   img: ({ src, alt }) =>
     typeof src === "string" && src ? (
       // External README images have unknown dimensions; preserve their intrinsic size.
