@@ -36,7 +36,7 @@ export default function TagsPage() {
   const tags = getAllTags();
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="blog-page container mx-auto px-4 py-8">
       <SectionTitle as="h1" title="標籤" subtitle={`共 ${tags.length} 個標籤`} />
 
       {tags.length === 0 ? (
@@ -50,11 +50,11 @@ export default function TagsPage() {
               key={tag.name}
               asChild
               variant="secondary"
-              className="items-center transition-opacity hover:opacity-80"
+              className="min-h-6 min-w-9 hover:underline"
             >
               <Link href={`/blog/tag/${encodeURIComponent(tag.name)}`}>
                 {tag.name}
-                <span className="text-muted-foreground ml-1">{tag.count}</span>
+                <span className="text-secondary-foreground/75 ml-1">{tag.count}</span>
               </Link>
             </Badge>
           ))}
