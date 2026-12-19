@@ -138,5 +138,6 @@ test("renders the unchanged published article with nine functional TOC targets",
   for (const { slug } of headings) {
     expect(html).toContain(`id="${slug}"`);
     expect(html).toContain(`href="#${slug}"`);
+    expect(html).toContain(`aria-label="連結到此段落：${slug}"`);
   }
 });

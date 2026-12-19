@@ -41,7 +41,7 @@ export default function CategoriesPage() {
   const categories = getAllCategories();
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="blog-page container mx-auto px-4 py-8">
       <SectionTitle as="h1" title="分類" subtitle={`共 ${categories.length} 個分類`} />
 
       {categories.length === 0 ? (

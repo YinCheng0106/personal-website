@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
 import Fuse from "fuse.js";
 import { Icon } from "@iconify-icon/react";
 
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function BlogList({ posts }: Props) {
+  const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
 
@@ -45,25 +47,56 @@ export function BlogList({ posts }: Props) {
     setPage(1);
   }
 
+  function clearSearch() {
+    handleQueryChange("");
+    input.current?.focus();
+  }
+
   return (
     <div>
       <div className="relative mx-auto mb-8 max-w-md">
         <Icon
           icon="mdi:magnify"
+          aria-hidden="true"
           className="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2"
         />
         <input
+          ref={input}
           type="search"
+          onKeyDown={(event) => {
+            if (
+              event.key === "Escape" &&
+              query &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault();
+              clearSearch();
+            }
+          }}
           value={query}
           onChange={(event) => handleQueryChange(event.target.value)}
           placeholder="搜尋文章…"
           aria-label="搜尋文章"
-          className="border-border bg-background focus-visible:ring-ring/50 focus-visible:border-ring w-full rounded-lg border py-2 pr-4 pl-10 text-sm outline-none focus-visible:ring-[3px]"
+          className="border-muted-foreground bg-background placeholder:text-muted-foreground w-full rounded-lg border py-2 pr-10 pl-10 text-sm [&::-webkit-search-cancel-button]:hidden"
         />
+        {query && (
+          <button
+            type="button"
+            aria-label="清除搜尋"
+            onClick={clearSearch}
+            className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-md"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
+      <p role="status" className="sr-only">
+        {query.trim() ? `找到 ${results.length} 篇文章` : ""}
+      </p>
+
       {results.length === 0 ? (
-        <p className="text-muted-foreground text-center">
+        <p className="text-muted-foreground text-center wrap-anywhere">
           找不到符合「{query}」的文章。
         </p>
       ) : (

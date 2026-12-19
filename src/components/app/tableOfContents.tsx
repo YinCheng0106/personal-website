@@ -46,10 +46,11 @@ export function TableOfContents({ headings }: Props) {
           >
             <a
               href={`#${heading.slug}`}
+              aria-current={activeId === heading.slug ? "location" : undefined}
               className={cn(
                 "block leading-snug transition-colors",
                 activeId === heading.slug
-                  ? "text-foreground font-medium"
+                  ? "text-foreground font-medium underline underline-offset-4"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
