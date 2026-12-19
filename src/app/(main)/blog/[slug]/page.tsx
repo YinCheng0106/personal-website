@@ -161,7 +161,11 @@ export default async function PostPage({ params }: Props) {
                         dateTime={post.date}
                         className="flex items-center gap-1"
                       >
-                        <Icon icon="mdi:calendar" aria-hidden="true" />
+                        <Icon
+                          icon="mdi:calendar"
+                          className="size-3.5"
+                          aria-hidden="true"
+                        />
                         <span className="sr-only">發布日期</span>
                         {post.formatDate}
                       </time>
@@ -175,6 +179,7 @@ export default async function PostPage({ params }: Props) {
                       <div className="flex items-center gap-1">
                         <Icon
                           icon="mdi:clock-time-four-outline"
+                          className="size-3.5"
                           aria-hidden="true"
                         />
                         <span className="sr-only">閱讀時間</span>

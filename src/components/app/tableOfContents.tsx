@@ -13,6 +13,17 @@ export function TableOfContents({ headings }: Props) {
   const [activeId, setActiveId] = useState<string>("");
 
   useEffect(() => {
+    // The last section may never reach the observer band at the end of the page.
+    function syncTarget() {
+      const target = document.querySelector(".blog-page article :target");
+      if (target && headings.some(({ slug }) => slug === target.id)) {
+        setActiveId(target.id);
+      }
+    }
+
+    syncTarget();
+    window.addEventListener("hashchange", syncTarget);
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -30,7 +41,10 @@ export function TableOfContents({ headings }: Props) {
       if (element) observer.observe(element);
     }
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("hashchange", syncTarget);
+    };
   }, [headings]);
 
   if (headings.length === 0) return null;
