@@ -7,9 +7,22 @@ html {
   scroll-padding-top: 96px;
 }
 
-/* Keep keyboard focus in view when moving between a long README and the sidebar. */
+/* A smooth scroll from the preceding Tab can still be running on card focus.
+   Keep native keyboard scrolling instant here and across the long README. */
+html:has(.featured-project):has(:focus-visible),
 html:has(.project-detail :focus-visible) {
   scroll-behavior: auto;
+}
+
+/* Override Motion's inline entrance styles, including the cold page fade.
+   Reveal the grid together so rapid Tab changes never restart a partial fade. */
+.page-transition:has(.featured-project, .project-detail):has(:focus-visible),
+#projects:has(.project-link:focus-visible) .featured-project {
+  opacity: 1 !important;
+}
+
+#projects:has(.project-link:focus-visible) .featured-project {
+  transform: none !important;
 }
 
 @custom-variant dark (&:is(.dark *));
