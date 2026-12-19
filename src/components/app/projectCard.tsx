@@ -37,7 +37,10 @@ export function ProjectCard({ project, stats }: Props) {
           : { y: -6, transition: { type: "spring", stiffness: 300, damping: 20 } }
       }
     >
-      <Link href={`/projects/${project.slug}`} className="flex h-full flex-col">
+      <Link
+        href={`/projects/${project.slug}`}
+        className="project-link flex h-full flex-col rounded-xl"
+      >
         <Card className="group flex h-full flex-col overflow-hidden transition-[box-shadow,border-color] duration-300 hover:border-foreground/20 hover:shadow-lg">
           <CardHeader className="space-y-3 pb-4">
             <div className="flex items-center justify-between">
@@ -66,13 +69,15 @@ export function ProjectCard({ project, stats }: Props) {
               )}
               {stats?.stars !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
-                  <Icon icon="mdi:star-outline" />
+                  <Icon icon="mdi:star-outline" aria-hidden="true" />
+                  <span className="sr-only">Stars </span>
                   {stats.stars}
                 </div>
               )}
               {stats?.forks !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
-                  <Icon icon="mdi:source-fork" />
+                  <Icon icon="mdi:source-fork" aria-hidden="true" />
+                  <span className="sr-only">Forks </span>
                   {stats.forks}
                 </div>
               )}

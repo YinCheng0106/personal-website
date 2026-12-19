@@ -7,6 +7,11 @@ html {
   scroll-padding-top: 96px;
 }
 
+/* Keep keyboard focus in view when moving between a long README and the sidebar. */
+html:has(.project-detail :focus-visible) {
+  scroll-behavior: auto;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -135,7 +140,16 @@ html {
   .link {
     @apply text-primary/70 hover:text-primary transform transition-colors duration-200;
   }
+  .project-link,
+  .project-detail a {
+    /* Set the color before focus so link transitions never fade in the outline. */
+    @apply outline-primary;
+
+    &:focus-visible {
+      @apply outline-2 outline-offset-2;
+    }
+  }
   .link-accent {
-    @apply text-accent-foreground hover:text-accent transform transition-colors duration-200;
+    @apply text-accent-foreground hover:text-foreground transform transition-colors duration-200;
   }
 }
