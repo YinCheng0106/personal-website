@@ -68,12 +68,20 @@ export function BlobCard({ post, heading: Heading = "h2" }: Props) {
           <div className="mt-auto flex flex-col gap-4 text-sm">
             <div className="text-muted-foreground flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-1">
-                <Icon icon="mdi:calendar" aria-hidden="true" />
+                <Icon
+                  icon="mdi:calendar"
+                  className="size-3.5"
+                  aria-hidden="true"
+                />
                 <span className="sr-only">發布日期</span>
                 <time dateTime={post.date}>{post.formatDate}</time>
               </div>
               <div className="flex items-center gap-1">
-                <Icon icon="mdi:clock-time-four-outline" aria-hidden="true" />
+                <Icon
+                  icon="mdi:clock-time-four-outline"
+                  className="size-3.5"
+                  aria-hidden="true"
+                />
                 <span className="sr-only">閱讀時間</span>
                 {post.readingTime}
               </div>
