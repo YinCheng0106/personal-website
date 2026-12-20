@@ -96,6 +96,38 @@ describe("GitHub README rendering", () => {
     expect(html).toContain('<a href="https://example.org/download"><img src="https://raw.githubusercontent.com/YINLA-TEAM/YINLA/main/logo.png" alt="Project logo"');
   });
 
+  test("shows the safe destination only for unnamed image-only links", () => {
+    const html = render(makeReadme(`
+![](decoration.png)
+[![](blank.png)](docs.md)
+[**![   ](space.png)**](#usage)
+[![](icon.png) Usage](#usage)
+[![Guide](guide.png)](#usage)
+[![Rejected](javascript:bad)](#unsafe)
+`));
+    expect(html?.match(/<a /g)).toHaveLength(4);
+    expect(html?.match(/<span /g)).toHaveLength(2);
+    expect(html).toContain(">https://github.com/YINLA-TEAM/YINLA/blob/main/docs.md</span>");
+    expect(html).toContain(">#usage</span>");
+    expect(html).toContain(" Usage</a>");
+    expect(html).toContain('alt="Guide"');
+    expect(html).not.toContain("#unsafe");
+  });
+
+  test("omits entirely empty table headers but preserves real column headings", () => {
+    const html = render(makeReadme(`
+| | |
+| --- | --- |
+| One | Two |
+
+| | **Value** |
+| --- | --- |
+| A | B |
+`));
+    expect(html).toContain("<table><tbody><tr><td>One</td><td>Two</td>");
+    expect(html).toContain("<thead><tr><th></th><th><strong>Value</strong></th>");
+  });
+
   test("embeds README titles below the project H1 without changing anchors or text", () => {
     const html = render(makeReadme("# Project title\n\n## Features\n\n### Details"));
     expect(html).not.toMatch(/<h1\b/);

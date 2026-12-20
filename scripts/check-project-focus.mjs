@@ -1,4 +1,4 @@
-// Run against a production-mode loopback server with the public DPIP fixture.
+// Run against a production-mode loopback server with the public GitHub fixtures.
 // PROJECT_TEST_BASE_URL=http://127.0.0.1:3000 node scripts/check-project-focus.mjs
 // Set PROJECT_PLAYWRIGHT_MODULE to an external Playwright installation if needed.
 import assert from "node:assert/strict";
@@ -147,6 +147,103 @@ async function checkReadme(page, key) {
   assert.equal(visited, count);
 }
 
+const codePages = [
+  "/projects/dpip",
+  "/projects/iso-countries-utils",
+  "/projects/personai-api",
+  "/projects/quotamew",
+  "/projects/yinla-bot",
+  "/blog/first-post",
+];
+
+async function checkCode(page, path) {
+  await page.goto(origin + path);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll(".prose pre")].every(
+      (box) => box.scrollWidth > box.clientWidth === (box.tabIndex === 0),
+    ),
+  );
+  const pre = page.locator(".prose pre").first();
+  await pre.waitFor();
+  if (page.context().browser().browserType().name() === "chromium") {
+    // Include punctuation-only tokens. Resolve transparent layers against the
+    // first opaque surface and fail if a new composition needs manual review.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll(".page-transition")].every(
+        (el) => getComputedStyle(el).opacity === "1",
+      ),
+    );
+    const ratios = await page.locator(".prose code").evaluateAll((blocks) => {
+      const ctx = document.createElement("canvas").getContext("2d", {
+        willReadFrequently: true,
+      });
+      function luminance(color) {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+        if (a !== 255) throw Error("Review translucent code colors");
+        function linear(channel) {
+          const n = channel / 255;
+          return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+        }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+      }
+      const results = [];
+      for (const code of blocks) {
+        const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          if (!walker.currentNode.data.trim()) continue;
+          const el = walker.currentNode.parentElement;
+          let background;
+          for (let e = el; e; e = e.parentElement) {
+            const style = getComputedStyle(e);
+            if (style.opacity !== "1") throw Error("Review code opacity");
+            if (background === undefined) {
+              if (style.backgroundImage !== "none")
+                throw Error("Review code surface");
+              if (style.backgroundColor !== "rgba(0, 0, 0, 0)")
+                background = luminance(style.backgroundColor);
+            }
+          }
+          const selection = getComputedStyle(el, "::selection");
+          const selectedInk = luminance(selection.color);
+          const selectedSurface = luminance(selection.backgroundColor);
+          results.push(
+            (Math.max(selectedInk, selectedSurface) + 0.05) /
+              (Math.min(selectedInk, selectedSurface) + 0.05),
+          );
+          const ink = luminance(getComputedStyle(el).color);
+          results.push(
+            (Math.max(ink, background) + 0.05) /
+              (Math.min(ink, background) + 0.05),
+          );
+        }
+      }
+      return results;
+    });
+    assert(ratios.length && ratios.every((ratio) => ratio >= 4.5), path);
+    if (path.startsWith("/blog/")) assert(new Set(ratios).size > 3);
+  }
+  if (path === "/blog/first-post") {
+    // Reproduce a delayed change in glyph metrics without resizing the pre.
+    await pre.evaluate((box) => {
+      box.style.height = "140px";
+      box.querySelector("code").textContent = "x";
+    });
+    await page.waitForFunction(
+      () => document.querySelector(".prose pre").tabIndex === -1,
+    );
+    await pre.evaluate((box) => {
+      box.querySelector("code").textContent = "x".repeat(300);
+    });
+    await page.waitForFunction(
+      () => document.querySelector(".prose pre").tabIndex === 0,
+    );
+  }
+}
+
 for (const engine of ["chromium", "firefox", "webkit"]) {
   const browser = await playwright[engine].launch();
   try {
@@ -164,7 +261,7 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
         if (
           request.method() !== "GET" ||
           url.origin !== origin ||
-          (!["/", "/projects/dpip"].includes(url.pathname) &&
+          (!["/", ...codePages].includes(url.pathname) &&
             !url.pathname.startsWith("/_next/static/"))
         ) {
           return route.abort();
@@ -179,6 +276,15 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
       await checkCards(page, key, true);
       await checkReadme(page, key);
       console.log(engine, width, "project keyboard focus passed");
+      for (const path of engine === "chromium"
+        ? codePages
+        : ["/blog/first-post"]) {
+        await checkCode(page, path);
+      }
+      console.log(engine, width, "code checks passed");
+      // Keep the network closed while draining pending loopback prefetches.
+      await page.context().route("**/*", (route) => route.abort());
+      await page.unrouteAll({ behavior: "wait" });
       await page.close();
     }
   } finally {
