@@ -197,7 +197,7 @@ export default async function ProjectPage({ params }: Props) {
 
       <main className="mt-8 grid w-full gap-8 md:grid-cols-4">
         <div className="min-w-0 md:col-span-3">
-          <div className="prose dark:prose-invert prose-pre:bg-transparent prose-code:before:content-none prose-code:after:content-none max-w-none [&_:not(pre)>code]:[overflow-wrap:anywhere]">
+          <div className="prose dark:prose-invert prose-pre:bg-accent prose-pre:text-accent-foreground prose-code:before:content-none prose-code:after:content-none max-w-none [&_:not(pre)>code]:[overflow-wrap:anywhere]">
             {project.repositories?.length ? (
               <GitHubReadmeView readme={githubStats?.readme} />
             ) : (

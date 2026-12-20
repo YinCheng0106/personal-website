@@ -1,3 +1,4 @@
+import { ScrollableTable } from "@/components/scrollable-content";
 import type { MDXComponents } from "mdx/types";
 import Link from "next/link";
 
@@ -119,9 +120,12 @@ export function MDXComponents(): MDXComponents {
     ),
     Callout: (props) => <Callout {...props} />,
     table: ({ children }) => (
-      <div className="my-4 overflow-x-auto">
+      <ScrollableTable
+        label="文章表格，可水平捲動"
+        className="my-4 overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
         <table className="w-full border-collapse">{children}</table>
-      </div>
+      </ScrollableTable>
     ),
     pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
     code: (props) => <Code {...props} />,

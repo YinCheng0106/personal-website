@@ -11,14 +11,15 @@ html {
    Keep native keyboard scrolling instant here and across the long README. */
 html:has(.featured-project, .blog-page):has(:focus-visible),
 html:has(.blog-page :target),
-html:has(.project-detail :focus-visible) {
+html:has(.project-detail :focus-visible),
+html:has(.case-study :focus-visible) {
   scroll-behavior: auto;
 }
 
 /* WebKit can paint the first Tab before focus interrupts the shell fade.
    Keep the Blog shell visible and reveal each grid together on keyboard focus
    so rapid Tab changes never restart a partial card entrance. */
-.page-transition:has(.featured-project, .project-detail):has(:focus-visible),
+.page-transition:has(.featured-project, .project-detail, .case-study):has(:focus-visible),
 .page-transition:has(.blog-page),
 .blog-page:has(:focus-visible) .blog-card,
 #projects:has(.project-link:focus-visible) .featured-project {
@@ -44,6 +45,19 @@ html:has(.project-detail :focus-visible) {
 .blog-page .prose :is(a, button):focus-visible {
   opacity: 1;
   transition: none;
+}
+
+/* Invert the syntax palette for selection. Leave headroom for WebKit's
+   blending of the selection background with the original surface. */
+@media (forced-colors: none) {
+  .prose :is(code, code *)::selection {
+    background-color: var(--foreground);
+    color: var(--background);
+    color: color-mix(in srgb, var(--shiki-dark, var(--background)) 75%, var(--background));
+  }
+  .dark .prose :is(code, code *)::selection {
+    color: color-mix(in srgb, var(--shiki-light, var(--background)) 75%, var(--background));
+  }
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -171,13 +185,21 @@ html:has(.project-detail :focus-visible) {
   pre code {
     @apply bg-transparent p-0;
   }
+  /* Expose the line width to ResizeObserver even when the pre stays fixed. */
+  .prose pre > code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+  }
   .link {
     @apply text-primary/70 hover:text-primary transform transition-colors duration-200;
   }
   .page-transition:has(.blog-page) a,
   .blog-page :is(input, button, pre),
   .project-link,
-  .project-detail a {
+  .project-detail a,
+  .project-detail .prose pre,
+  .case-study a {
     /* Set the color before focus so link transitions never fade in the outline. */
     @apply outline-primary;
 

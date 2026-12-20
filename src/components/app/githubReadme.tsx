@@ -1,3 +1,4 @@
+import { ReadmePre, ScrollableTable } from "@/components/scrollable-content";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
@@ -17,30 +18,45 @@ type GitHubReadmeViewProps = {
 
 // react-markdown passes the node after skipHtml and URL transformation.
 // Check the same image source the renderer uses, including inside formatting.
-function hasLinkContent(node: ElementContent): boolean {
+function hasContent(node: ElementContent, requireName = false): boolean {
   if (node.type === "text") return node.value.trim().length > 0;
   if (node.type !== "element") return false;
   if (node.tagName === "img") {
-    const { src } = node.properties;
-    return typeof src === "string" && src.length > 0;
+    const { src, alt } = node.properties;
+    return (
+      typeof src === "string" &&
+      src.length > 0 &&
+      (!requireName || (typeof alt === "string" && alt.trim().length > 0))
+    );
   }
-  return node.children.some(hasLinkContent);
+  return node.children.some((child) => hasContent(child, requireName));
 }
 
 const components: Components = {
+  pre: ({ children }) => <ReadmePre>{children}</ReadmePre>,
+  // Some GFM tables use a completely blank header row for layout.
+  thead: ({ node, children }) =>
+    node?.children.some((child) => hasContent(child)) ? (
+      <thead>{children}</thead>
+    ) : null,
   table: ({ children }) => (
-    <div
-      role="region"
-      aria-label="README 表格，可水平捲動"
-      tabIndex={0}
-      className="max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    <ScrollableTable
+      label="README 表格，可水平捲動"
+      keyboardFallback
+      className="max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <table>{children}</table>
-    </div>
+    </ScrollableTable>
   ),
+  // An image-only link without alt still needs a visible destination if it fails to load.
   a: ({ node, href, children }) =>
-    href && node?.children.some(hasLinkContent) ? (
-      <a href={href}>{children}</a>
+    href && node?.children.some((child) => hasContent(child)) ? (
+      <a href={href}>
+        {children}
+        {!node.children.some((child) => hasContent(child, true)) && (
+          <span className="break-all">{href}</span>
+        )}
+      </a>
     ) : (
       <>{children}</>
     ),
@@ -48,7 +64,7 @@ const components: Components = {
     typeof src === "string" && src ? (
       // External README images have unknown dimensions; preserve their intrinsic size.
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt={alt ?? ""} className="h-auto max-w-full" />
+      <img src={src} alt={alt?.trim() ? alt : ""} className="h-auto max-w-full" />
     ) : null,
 };
 

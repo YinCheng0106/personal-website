@@ -25,6 +25,15 @@ export async function Code({ children, className, ...props }: CodeProps) {
       light: "github-light",
       dark: "github-dark",
     },
+    // Match the article's rendered code surfaces, including both comment colors.
+    colorReplacements: {
+      "github-light": {
+        "#d73a49": "#bd2739",
+        "#e36209": "#ae4906",
+        "#6a737d": "#59636e",
+      },
+      "github-dark": { "#6a737d": "#8b949e" },
+    },
     structure: "inline",
     defaultColor: "light-dark()",
     cssVariablePrefix: "--shiki-",
