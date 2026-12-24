@@ -172,7 +172,7 @@ export function Hero() {
           <Link
             href="#projects"
             aria-label="前往我的專案"
-            className="outline-primary grid size-11 place-items-center focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="outline-primary grid size-11 place-items-center transition-none focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <ChevronDown
               aria-hidden="true"

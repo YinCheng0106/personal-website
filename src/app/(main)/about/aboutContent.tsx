@@ -196,7 +196,7 @@ export function AboutContent() {
                     <link.icon aria-hidden="true" />
                   </motion.a>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">{link.label}</TooltipContent>
+                <TooltipContent side="bottom" sideOffset={10}>{link.label}</TooltipContent>
               </Tooltip>
             ))}
           </div>

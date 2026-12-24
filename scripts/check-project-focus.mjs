@@ -56,6 +56,7 @@ async function tab(page, key) {
             tag: target.tagName,
             main: !!target.closest("main.container"),
             isTrusted,
+            header: !!target.closest(".sticky"),
             href: target.getAttribute("href"),
             button: target.matches('[data-slot="button"]'),
             listing:
@@ -100,11 +101,13 @@ async function tab(page, key) {
   await result.dispose();
   assert(frame.isTrusted && frame.elapsed !== null, JSON.stringify(frame));
   assert(frame.size.every((n) => n > 0), JSON.stringify(frame));
+  if (frame.header) {
+    assert(frame.active && frame.solid && frame.outline && frame.exposed && frame.opacity === 1, JSON.stringify(frame));
+  }
   if (frame.card || frame.readme || frame.listing || frame.button || frame.arrow) {
     assert(
       frame.active &&
         (!(frame.listing || frame.button || frame.arrow) || frame.solid) &&
-        frame.size.every((n) => n > 0) &&
         frame.exposed &&
         frame.outline &&
         frame.opacity === 1,
