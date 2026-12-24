@@ -17,9 +17,15 @@ assert.equal(new URL(origin).hostname, "127.0.0.1");
 async function tab(page, key) {
   await page.evaluate(() => {
     window.focusFrame = null;
+    let pressed;
+    const onTab = (event) => {
+      if (event.key === "Tab") pressed = performance.now();
+    };
+    document.addEventListener("keydown", onTab, true);
     document.addEventListener(
       "focusin",
       ({ target }) => {
+        document.removeEventListener("keydown", onTab, true);
         requestAnimationFrame(() => {
           const style = getComputedStyle(target);
           const rect = target.getBoundingClientRect();
@@ -46,7 +52,10 @@ async function tab(page, key) {
             );
           });
           window.focusFrame = {
+            elapsed: pressed === undefined ? null : performance.now() - pressed,
             tag: target.tagName,
+            main: !!target.closest("main.container"),
+            contact: target.matches("a[data-focus-entrance]:has(iconify-icon)"),
             href: target.getAttribute("href"),
             button: target.matches('[data-slot="button"]'),
             listing:
@@ -226,6 +235,83 @@ async function checkActions(page, key, path, names) {
   }
 }
 
+async function checkRelatedLinks(page, key, path, names) {
+  const response = await page.goto(origin + path, {
+    waitUntil: "domcontentloaded",
+  });
+  assert.equal(response.status(), path === "/stars" ? 404 : 200);
+  const scope = page.locator(path === "/stars" ? "body" : "main.container");
+  const links = scope.locator("a[href]");
+  assert.equal(await links.count(), names.length);
+  if (path === "/about") {
+    if (page.viewportSize().width === 320) {
+      for (const index of [1, 2]) {
+        assert(
+          await links
+            .nth(index)
+            .evaluate(
+              (link) => link.getBoundingClientRect().top >= innerHeight,
+            ),
+        );
+      }
+    }
+  }
+  const check = async (frame, name) => {
+    // Iconify is blocked on loopback. Traverse and report the five icon-only
+    // contacts too, so the return trip crosses the entire Roadmap.
+    const missingIcon =
+      path === "/about" && frame.contact && frame.size.includes(0);
+    assert(
+      frame.tag === "A" &&
+        frame.elapsed !== null &&
+        frame.active &&
+        (frame.exposed || missingIcon) &&
+        frame.opacity === 1 &&
+        frame.outline &&
+        frame.solid,
+      JSON.stringify(frame),
+    );
+    assert.equal(
+      await scope
+        .getByRole("link", { name, exact: true })
+        .and(page.locator(":focus"))
+        .count(),
+      1,
+    );
+  };
+  let first = await tab(page, key);
+  assert.equal(first.opacity, 1, JSON.stringify(first));
+  // A focusable wrapper is a real stop. Only skip the shared site header.
+  for (let i = 0; path !== "/stars" && !first.main && i < 40; i++) {
+    first = await tab(page, key);
+  }
+  await check(first, names[0]);
+  for (const name of names.slice(1)) await check(await tab(page, key), name);
+  for (const name of names.slice(0, -1).reverse()) {
+    await check(await tab(page, "Shift+" + key), name);
+  }
+  if (path === "/stars") {
+    await page.goto(origin + path, { waitUntil: "domcontentloaded" });
+    await check(await tab(page, "Shift+" + key), names[0]);
+    // The hover/tap wrapper must retain transforms during keyboard focus.
+    assert(
+      await page.locator(":focus").evaluate((link) => {
+        const wrapper = link.parentElement;
+        const original = wrapper.style.transform;
+        // Use an exactly representable scale, including in Firefox.
+        wrapper.style.transform = "scale(1.125)";
+        const transform = getComputedStyle(wrapper).transform;
+        wrapper.style.transform = original;
+        return new DOMMatrix(transform).a === 1.125;
+      }),
+    );
+    await page.keyboard.press("Enter");
+    await page.waitForURL(origin + "/");
+  } else {
+    assert(!(await tab(page, "Shift+" + key)).main);
+  }
+}
+
 async function checkCards(page, key, partial) {
   await page.goto(origin);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -389,9 +475,14 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
         if (
           request.method() !== "GET" ||
           url.origin !== origin ||
-          (!["/", "/projects", "/about", "/stars", ...codePages].includes(
-            url.pathname,
-          ) &&
+          (![
+            "/",
+            "/projects",
+            "/about",
+            "/link",
+            "/stars",
+            ...codePages,
+          ].includes(url.pathname) &&
             !url.pathname.startsWith("/_next/static/"))
         ) {
           return route.abort();
@@ -410,6 +501,23 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
       await checkActions(page, key, "/", ["我的專案", "關於我"]);
       await checkActions(page, key, "/about", ["GitHub"]);
       await checkActions(page, key, "/stars", ["返回首頁"]);
+      await checkRelatedLinks(page, key, "/about", [
+        "GitHub",
+        "YINLA",
+        "前往 Exptech Studio",
+        "Instagram",
+        "Threads",
+        "X",
+        "LinkedIn",
+        "GitHub",
+      ]);
+      await checkRelatedLinks(page, key, "/link", [
+        "GitHub",
+        "Instagram",
+        "Threads",
+        "LinkedIn",
+      ]);
+      await checkRelatedLinks(page, key, "/stars", ["返回首頁"]);
       await checkCards(page, key, false);
       await checkCards(page, key, true);
       await checkReadme(page, key);

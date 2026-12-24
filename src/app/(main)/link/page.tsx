@@ -55,6 +55,8 @@ export default function LinkPage() {
       <div className="flex w-full flex-col items-center">
         {links.map((link) => (
           <motion.div
+            data-focus-entrance
+            tabIndex={-1}
             initial={{ opacity: 0, y: 20 }}
             viewport={{ once: true }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -63,7 +65,12 @@ export default function LinkPage() {
             key={link.href}
             className="w-full"
           >
-            <Link href={link.href} target="_blank" rel="noopener noreferrer">
+            <Link
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block rounded-full"
+            >
               <div
                 className={`${notoSerifTC.className} bg-accent hover:bg-accent/80 my-2 transform rounded-full px-6 py-3 text-center font-semibold duration-200 ease-in-out active:scale-95`}
               >

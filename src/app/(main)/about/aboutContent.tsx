@@ -32,7 +32,17 @@ const contactLinks: { href: string; label: string, icon: string }[] = [
 
 export function AboutContent() {
   return (
-    <div className="min-h-screen px-4 py-0 select-none md:py-8">
+    <div
+      className="min-h-screen px-4 py-0 select-none md:py-8"
+      onFocus={({ target }) => {
+        // WebKit can defer native scrolling past the first frame on Shift+Tab.
+        if (!target.matches("a:focus-visible")) return;
+        const { top, bottom } = target.getBoundingClientRect();
+        if (bottom <= 0 || top >= window.innerHeight) {
+          target.scrollIntoView({ behavior: "instant", block: "center" });
+        }
+      }}
+    >
       <div className="mx-auto max-w-5xl space-y-20">
         <section className="grid items-center gap-8 md:grid-cols-2">
           <motion.div
@@ -53,6 +63,7 @@ export function AboutContent() {
           </motion.div>
 
           <motion.div
+            data-focus-entrance
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
@@ -167,6 +178,7 @@ export function AboutContent() {
               </Card>
             </motion.div>
             <motion.div
+              data-focus-entrance
               initial={{ opacity: 0, y: 40 }}
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
@@ -205,6 +217,7 @@ export function AboutContent() {
               <Tooltip key={link.href}>
                 <TooltipTrigger asChild>
                   <motion.a
+                    data-focus-entrance
                     initial={{ opacity: 0, y: 40 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: 0.2 }}
