@@ -35,6 +35,14 @@ export function ProjectBlock({
       <Link
         href={link}
         target="_self"
+        onFocus={({ currentTarget }) => {
+          // WebKit can defer scrolling a card at the viewport edge by one frame.
+          if (!currentTarget.matches(":focus-visible")) return;
+          const { top, bottom } = currentTarget.getBoundingClientRect();
+          if (bottom <= 0 || top >= window.innerHeight) {
+            currentTarget.scrollIntoView({ behavior: "instant", block: "center" });
+          }
+        }}
         className="project-link hover:bg-muted/20 block rounded-sm p-5 transition-[background-color,box-shadow] duration-300 hover:shadow-md"
         aria-label={`View ${title} ${type}`}
       >
