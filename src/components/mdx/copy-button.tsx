@@ -1,16 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "@iconify-icon/react";
+import { Check, Copy } from "lucide-react";
+import { useHydrated } from "@/components/use-hydrated";
 
 export function CopyButton({ getText }: { getText: () => string }) {
   const [copied, setCopied] = useState(false);
+
+  const hydrated = useHydrated();
+  const Icon = copied ? Check : Copy;
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(getText());
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  if (!hydrated) return null;
 
   return (
     <button
@@ -19,9 +25,8 @@ export function CopyButton({ getText }: { getText: () => string }) {
       aria-label="複製程式碼"
     >
       <Icon
-        icon={copied ? "lucide:check" : "lucide:copy"}
-        width={16}
-        height={16}
+        aria-hidden="true"
+        size={16}
         className={`transition-all duration-200 ${copied ? "scale-110 text-green-500" : ""}`}
       />
     </button>

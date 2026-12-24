@@ -19,12 +19,12 @@ async function tab(page, key) {
     window.focusFrame = null;
     let pressed;
     const onTab = (event) => {
-      if (event.key === "Tab") pressed = performance.now();
+      if (event.isTrusted && event.key === "Tab") pressed = performance.now();
     };
     document.addEventListener("keydown", onTab, true);
     document.addEventListener(
       "focusin",
-      ({ target }) => {
+      ({ target, isTrusted }) => {
         document.removeEventListener("keydown", onTab, true);
         requestAnimationFrame(() => {
           const style = getComputedStyle(target);
@@ -55,7 +55,7 @@ async function tab(page, key) {
             elapsed: pressed === undefined ? null : performance.now() - pressed,
             tag: target.tagName,
             main: !!target.closest("main.container"),
-            contact: target.matches("a[data-focus-entrance]:has(iconify-icon)"),
+            isTrusted,
             href: target.getAttribute("href"),
             button: target.matches('[data-slot="button"]'),
             listing:
@@ -98,14 +98,12 @@ async function tab(page, key) {
   });
   const frame = await result.jsonValue();
   await result.dispose();
-  if (frame.size.includes(0)) {
-    // Keep missing icon stops visible in the report, including the Hero arrow.
-    console.warn("Zero-area keyboard stop", page.url(), JSON.stringify(frame));
-  }
-  if (frame.card || frame.readme || frame.listing || frame.button) {
+  assert(frame.isTrusted && frame.elapsed !== null, JSON.stringify(frame));
+  assert(frame.size.every((n) => n > 0), JSON.stringify(frame));
+  if (frame.card || frame.readme || frame.listing || frame.button || frame.arrow) {
     assert(
       frame.active &&
-        (!(frame.listing || frame.button) || frame.solid) &&
+        (!(frame.listing || frame.button || frame.arrow) || frame.solid) &&
         frame.size.every((n) => n > 0) &&
         frame.exposed &&
         frame.outline &&
@@ -257,15 +255,11 @@ async function checkRelatedLinks(page, key, path, names) {
     }
   }
   const check = async (frame, name) => {
-    // Iconify is blocked on loopback. Traverse and report the five icon-only
-    // contacts too, so the return trip crosses the entire Roadmap.
-    const missingIcon =
-      path === "/about" && frame.contact && frame.size.includes(0);
     assert(
       frame.tag === "A" &&
         frame.elapsed !== null &&
         frame.active &&
-        (frame.exposed || missingIcon) &&
+        frame.exposed &&
         frame.opacity === 1 &&
         frame.outline &&
         frame.solid,

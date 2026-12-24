@@ -6,7 +6,7 @@ import { useTheme } from "next-themes";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { notoSerifTC } from "@/app/fonts";
-import { Icon } from "@iconify-icon/react";
+import { ChevronDown } from "lucide-react";
 
 const slogans = [
   "Hello!",
@@ -167,13 +167,16 @@ export function Hero() {
             duration: reducedMotion === false ? 1.5 : 0,
             repeat: reducedMotion === false ? Infinity : 0,
           }}
-          className="pointer-events-auto fixed bottom-8 left-1/2 z-50 -translate-x-1/2 cursor-pointer motion-reduce:!transform-none md:bottom-12"
+          className={`left-1/2 z-30 -translate-x-1/2 motion-reduce:!transform-none ${reducedMotion === null ? "absolute bottom-40 md:bottom-44" : "fixed bottom-8 md:bottom-12"}`}
         >
-          <Link href="#projects" aria-label="前往我的專案">
-            <Icon
+          <Link
+            href="#projects"
+            aria-label="前往我的專案"
+            className="outline-primary grid size-11 place-items-center focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <ChevronDown
               aria-hidden="true"
-              icon="mdi:chevron-down"
-              width={32}
+              size={32}
               className="text-muted-foreground drop-shadow-lg"
             />
           </Link>

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { playfairDisplay, notoSerifTC } from "@/app/fonts";
-import { Icon } from "@iconify-icon/react";
+import { usePathname } from "next/navigation";
+import { BookMarked, Github, Info, Instagram, Newspaper } from "lucide-react";
+import { ThreadsIcon } from "./socialIcons";
 
 import { ModeToggle } from "@/components/app/themeSwitch";
 import {
@@ -12,17 +14,28 @@ import {
 } from "@/components/ui/tooltip";
 
 const navItems = [
-  { label: "專案", href: "/projects" },
-  { label: "部落格", href: "/blog" },
-  { label: "關於我", href: "/about" },
+  { label: "專案", href: "/projects", icon: BookMarked },
+  { label: "部落格", href: "/blog", icon: Newspaper },
+  { label: "關於我", href: "/about", icon: Info },
 ];
 
 export default function AppHeader() {
+  const pathname = usePathname();
+  function current(href: string) {
+    if (pathname === href) return "page";
+    if (pathname.startsWith(href + "/")) return "location";
+  }
+
   return (
     <div
-      className={`bg-background/95 sticky top-0 z-40 flex items-center justify-between gap-2 px-4 py-8 backdrop-blur-sm select-none min-[375px]:px-8 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4`}
+      className={`bg-background/95 [&_a]:outline-primary sticky top-0 z-40 flex items-center justify-between gap-2 px-4 py-[26px] backdrop-blur-sm select-none min-[375px]:px-8 md:py-8 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2`}
     >
-      <Link href="/" aria-label="YinCheng 首頁" className="shrink-0">
+      <Link
+        href="/"
+        aria-label="YinCheng 首頁"
+        aria-current={current("/")}
+        className="flex min-h-11 shrink-0 items-center md:min-h-8"
+      >
         <span
           className={`${playfairDisplay.className} hidden text-2xl font-bold md:block`}
         >
@@ -36,86 +49,59 @@ export default function AppHeader() {
       </Link>
       <nav
         aria-label="主要導覽"
-        className="flex shrink-0 items-center gap-2 min-[375px]:gap-4"
+        className="[&_[aria-current]]:text-primary flex shrink-0 items-center md:gap-4"
       >
         <div className="hidden gap-4 md:flex">
           {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`${notoSerifTC.className} link text-lg font-bold`}
+              aria-current={current(item.href)}
+              className={`${notoSerifTC.className} link text-lg font-bold underline-offset-4 [&[aria-current]]:underline`}
             >
               {item.label}
             </Link>
           ))}
         </div>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Link
-              href="/projects"
-              aria-label="專案"
-              className="link block md:hidden"
-              target="_self"
-            >
-              <Icon
-                icon="ri:git-repository-line"
-                className="block"
-                width={24}
-              />
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent>專案</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Link
-              href="/blog"
-              aria-label="部落格"
-              className="link block md:hidden"
-              target="_self"
-            >
-              <Icon icon="ri:article-line" className="block" width={24} />
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent>部落格</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Link
-              href="/about"
-              aria-label="關於我"
-              className="link block md:hidden"
-              target="_self"
-            >
-              <Icon icon="ri:information-line" className="block" width={24} />
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent>關於我</TooltipContent>
-        </Tooltip>
+        {navItems.map(({ label, href, icon: Icon }) => (
+          <Tooltip key={href}>
+            <TooltipTrigger asChild>
+              <Link
+                href={href}
+                aria-label={label}
+                aria-current={current(href)}
+                className="link nav-icon relative md:hidden"
+              >
+                <Icon aria-hidden="true" />
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+          </Tooltip>
+        ))}
 
         <Link
-          className="link"
+          className="link nav-icon"
           href="https://www.threads.com/@_yincheng_"
           aria-label="Threads"
           target="_blank"
         >
-          <Icon icon="ri:threads-line" className="block" width={24} />
+          <ThreadsIcon />
         </Link>
         <Link
-          className="link"
+          className="link nav-icon"
           href="https://www.instagram.com/_yincheng_"
           aria-label="Instagram"
           target="_blank"
         >
-          <Icon icon="ri:instagram-line" className="block" width={24} />
+          <Instagram aria-hidden="true" />
         </Link>
         <Link
-          className="link"
+          className="link nav-icon"
           href="https://github.com/YinCheng0106"
           aria-label="GitHub"
           target="_blank"
         >
-          <Icon icon="ri:github-line" className="block" width={24} />
+          <Github aria-hidden="true" />
         </Link>
         <ModeToggle />
       </nav>

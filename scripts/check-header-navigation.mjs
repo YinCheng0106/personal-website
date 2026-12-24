@@ -77,7 +77,7 @@ function observe(page) {
 async function settle(page) {
   await page.evaluate(() => document.fonts.ready);
   await page.locator(`${headerSelector} a[href='/projects']:visible`).waitFor();
-  // The existing page template fades in for 0.5s. Hit-testing alone also works
+  // Hit-testing alone also works
   // at opacity=0, so require the rendered header and its ancestors to be opaque.
   await page.waitForFunction((selector) => {
     let el = document.querySelector(selector);
@@ -90,14 +90,15 @@ async function settle(page) {
     }
     return true;
   }, headerSelector);
-  // Assert that the actual icon graphics have loaded, including their shadow DOM.
-  await page.waitForFunction(
-    (selector) =>
-      [...document.querySelectorAll(`${selector} iconify-icon`)]
-        .filter((el) => el.getBoundingClientRect().width > 0)
-        .every((el) => el.shadowRoot?.querySelector("svg")),
-    headerSelector,
-  );
+  // Require every expected graphic, including the three mobile destinations.
+  const icons = page.locator(`${headerSelector} nav a[aria-label]:visible`);
+  assert.equal(await icons.count(), page.viewportSize().width < 768 ? 6 : 3);
+  for (const link of await icons.all()) {
+    assert(await link.locator("svg").evaluate((svg) => {
+      const box = svg.getBBox();
+      return box.width > 0 && box.height > 0;
+    }));
+  }
 }
 async function open(page, route) {
   record("navigation.start", { route, method: "goto" });
