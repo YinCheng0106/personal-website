@@ -25,10 +25,6 @@ export function BlobCard({ post, heading: Heading = "h2" }: Props) {
   return (
     <motion.div
       className="blog-card"
-      initial={reduce ? false : { opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      viewport={{ once: true }}
       whileHover={
         reduce
           ? undefined

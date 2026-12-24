@@ -16,42 +16,10 @@ html:has(.case-study :focus-visible) {
   scroll-behavior: auto;
 }
 
-/* WebKit can still sample the shell fade on the first Tab or Shift+Tab
-   if we wait for :focus-visible. Keep the component entrances independent. */
-.page-transition:has(.blog-page, .listed-project, .hero-actions),
-.page-transition:has([data-focus-entrance], .not-found),
-.page-transition:has(.project-detail, .case-study):has(:focus-visible) {
-  opacity: 1 !important;
-}
-
-/* Only the marked entrances hide links. Preserve pointer gestures on
-   hovered cards and leave positioning and other Button ancestors alone. */
-.page-transition:has(:focus-visible) [data-focus-entrance] {
-  opacity: 1 !important;
-}
-
-.page-transition:has(:focus-visible) [data-focus-entrance]:not(:hover) {
-  transform: none !important;
-}
-
 /* Keep hover colors, but never transition the keyboard outline. */
 a[data-focus-entrance],
 [data-focus-entrance] a:not([data-slot="button"]) {
   transition-property: color, border-color;
-}
-
-.page-transition:has(:focus-visible) .hero-actions,
-.page-transition:has(:focus-visible) .listed-project,
-.blog-page:has(:focus-visible) .blog-card,
-#projects:has(.project-link:focus-visible) .featured-project {
-  opacity: 1 !important;
-  transform: none !important;
-}
-
-/* Reserve the existing icon footprint during cold Blog navigation. */
-.page-transition:has(.blog-page) nav a:has(> iconify-icon) {
-  min-width: 24px;
-  min-height: 24px;
 }
 
 .blog-page .prose :target {

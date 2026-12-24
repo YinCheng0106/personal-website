@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { motion } from "motion/react";
 import { Icon } from "@iconify-icon/react";
 import { Badge } from "@/components/ui/badge";
 import { typeIcon } from "@/lib/project-icons";
@@ -25,13 +24,7 @@ export function ProjectBlock({
   headingAs: Heading = "h3",
 }: Props) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      viewport={{ once: true }}
-      className="listed-project group motion-reduce:!transform-none motion-reduce:!opacity-100"
-    >
+    <div className="listed-project group">
       <Link
         href={link}
         target="_self"
@@ -88,6 +81,6 @@ export function ProjectBlock({
           </div>
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 }

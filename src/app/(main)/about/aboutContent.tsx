@@ -45,13 +45,7 @@ export function AboutContent() {
     >
       <div className="mx-auto max-w-5xl space-y-20">
         <section className="grid items-center gap-8 md:grid-cols-2">
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            viewport={{ once: true }}
-            className="md:col-span-1"
-          >
+          <div className="md:col-span-1">
             <div className="relative aspect-square overflow-hidden rounded-full">
               <Image
                 src="/me/avatar.jpg"
@@ -60,14 +54,10 @@ export function AboutContent() {
                 className="object-cover"
               />
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
+          <div
             data-focus-entrance
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            viewport={{ once: true }}
             className={`${notoSerifTC.className} md:col-span-1`}
           >
             <h1 className={`mb-4 text-4xl font-bold`}> YinCheng</h1>
@@ -91,18 +81,13 @@ export function AboutContent() {
                 </Link>
               </Button>
             </div>
-          </motion.div>
+          </div>
         </section>
 
         <section>
           <SectionTitle title="技能" />
           <div className="grid gap-4 md:grid-cols-2">
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              viewport={{ once: true }}
-            >
+            <div>
               <Card
                 className={`${notoSerifTC.className} border-muted shadow md:col-span-1 h-full`}
               >
@@ -123,13 +108,8 @@ export function AboutContent() {
                   </p>
                 </CardContent>
               </Card>
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              viewport={{ once: true }}
-            >
+            </div>
+            <div>
               <Card
                 className={`${notoSerifTC.className} border-muted shadow md:col-span-1 h-full`}
               >
@@ -149,13 +129,8 @@ export function AboutContent() {
                   </p>
                 </CardContent>
               </Card>
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              viewport={{ once: true }}
-            >
+            </div>
+            <div>
               <Card
                 className={`${notoSerifTC.className} border-muted shadow md:col-span-1 h-full`}
               >
@@ -176,14 +151,8 @@ export function AboutContent() {
                   </p>
                 </CardContent>
               </Card>
-            </motion.div>
-            <motion.div
-              data-focus-entrance
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              viewport={{ once: true }}
-            >
+            </div>
+            <div data-focus-entrance>
               <Card
                 className={`${notoSerifTC.className} border-muted shadow md:col-span-1 h-full`}
               >
@@ -203,7 +172,7 @@ export function AboutContent() {
                   </p>
                 </CardContent>
               </Card>
-            </motion.div>
+            </div>
           </div>
         </section>
         <section>
@@ -218,10 +187,6 @@ export function AboutContent() {
                 <TooltipTrigger asChild>
                   <motion.a
                     data-focus-entrance
-                    initial={{ opacity: 0, y: 40 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.2 }}
-                    viewport={{ once: true }}
                     whileHover={{ scale: 1.1 }}
                     whileTap={{ scale: 0.9 }}
                     href={link.href}

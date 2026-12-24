@@ -30,7 +30,7 @@ export default function NotFound() {
   const current = mode ? modeData[mode] : modeData.speed;
 
   useEffect(() => {
-    // Keep the initial render deterministic and start NumberFlow from zero.
+    // Keep a readable 404 until the animated score is ready.
     const frame = requestAnimationFrame(() => {
       setMode(Math.random() > 0.5 ? "speed" : "average");
     });
@@ -45,6 +45,7 @@ export default function NotFound() {
   }, []);
 
   useEffect(() => {
+    if (!mode) return;
     let i = 0;
     const timer = setInterval(() => {
       if (i <= current.fullText.length) {
@@ -60,24 +61,25 @@ export default function NotFound() {
   return (
     <div className="not-found bg-background fixed inset-0 flex flex-col items-center justify-center gap-6 select-none">
       <div className="flex items-baseline gap-3">
-        <motion.h2
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
+        <h2
           className={`${notoSerifTC.className} text-8xl font-bold text-red-600 sm:text-9xl dark:text-red-500`}
         >
-          <NumberFlow
-            value={mode ? current.value : 0}
-            format={
-              mode === "average"
-                ? { minimumFractionDigits: 3, maximumFractionDigits: 3 }
-                : {}
-            }
-          />
-        </motion.h2>
+          {mode ? (
+            <NumberFlow
+              value={current.value}
+              format={
+                mode === "average"
+                  ? { minimumFractionDigits: 3, maximumFractionDigits: 3 }
+                  : {}
+              }
+            />
+          ) : (
+            "404"
+          )}
+        </h2>
         <motion.span
           key={mode + "unit"}
-          initial={{ opacity: 0, x: -20 }}
+          initial={mode ? { opacity: 0, x: -20 } : false}
           animate={{ opacity: 1, x: 0 }}
           className={`${notoSerifTC.className} text-muted-foreground font-mono text-2xl sm:text-3xl`}
         >
@@ -87,7 +89,7 @@ export default function NotFound() {
       <p
         className={`${notoSerifTC.className} text-muted-foreground text-center text-base font-bold sm:text-lg`}
       >
-        {displayText}
+        {mode ? displayText : "找不到頁面"}
         <motion.span
           animate={{ opacity: [1, 0] }}
           transition={{ duration: 0.5, repeat: Infinity }}

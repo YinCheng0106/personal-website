@@ -135,14 +135,10 @@ export function Roadmap() {
               viewport={{ once: true, margin: "-45% 0px -45% 0px" }}
             />
 
-            {/* 內容卡片：進場淡入 + hover 浮起 */}
+            {/* 內容卡片：hover 浮起 */}
             <motion.div
               data-focus-entrance={m.href ? true : undefined}
               className="min-w-0 flex-1"
-              initial={reduce ? false : { opacity: 0, y: 40 }}
-              whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: reduce ? 0 : 0.05 }}
-              viewport={{ once: true, margin: "-10% 0px" }}
               whileHover={
                 reduce
                   ? undefined
