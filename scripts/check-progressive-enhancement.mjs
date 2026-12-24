@@ -117,6 +117,7 @@ async function run(browser, mode, width, query) {
     release = resolve;
   });
   const errors = [];
+  const marker = mode === "fragment" ? "page-transition" : "搜尋文章";
   await context.routeWebSocket("**/*", (s) => s.close());
   await context.route("**/*", (route) => route.abort());
   const page = await context.newPage();
@@ -141,7 +142,7 @@ async function run(browser, mode, width, query) {
       return route.abort();
     }
     if (asset && request.resourceType() === "script" && mode !== "disabled") {
-      if (mode === "delay" || (await response.text()).includes("搜尋文章")) {
+      if (mode === "delay" || (await response.text()).includes(marker)) {
         held++;
         if (mode === "fail") return route.abort();
         await gate;
@@ -172,6 +173,32 @@ async function run(browser, mode, width, query) {
       }
       await page.getByRole("link", { name: "返回首頁" }).click();
       await page.waitForURL(origin + "/");
+    } else if (mode === "fragment") {
+      // Let the router start, but hold the template across a native jump.
+      await page.goto(origin + "/blog/first-post", {
+        waitUntil: "domcontentloaded",
+      });
+      const link = page.locator('aside a[href="#技術選型"]');
+      await link.click();
+      const hash = () => decodeURIComponent(new URL(page.url()).hash);
+      assert.equal(hash(), "#技術選型");
+      const entries = await page.evaluate(() => history.length);
+      release();
+      await page.waitForLoadState();
+      assert(held > 0);
+      await page
+        .locator('aside a[aria-current="location"][href="#技術選型"]')
+        .waitFor();
+      await page.waitForFunction(
+        () => decodeURIComponent(location.hash) === "#技術選型",
+      );
+      assert.equal(await page.evaluate(() => history.length), entries);
+      await page.goBack();
+      await page.waitForURL(origin + "/blog/first-post");
+      await page.goForward();
+      await page.waitForURL(
+        (url) => decodeURIComponent(url.hash) === "#技術選型",
+      );
     } else {
       await page.goto(origin + "/blog", { waitUntil: "domcontentloaded" });
       const input = page.getByRole("searchbox", { name: "搜尋文章" });
@@ -229,6 +256,7 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
   const browser = await pw[engine].launch();
   try {
     for (const width of [390, 320, 1280]) await run(browser, "disabled", width);
+    await run(browser, "fragment", 1280);
     await run(browser, "delay", 320, "QAZXQZXQZX");
     await run(browser, "chunk", 390, "Next.js");
     await run(browser, "fail", 320, "QAZXQZXQZX");
