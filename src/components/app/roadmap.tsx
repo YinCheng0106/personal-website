@@ -137,6 +137,7 @@ export function Roadmap() {
 
             {/* 內容卡片：進場淡入 + hover 浮起 */}
             <motion.div
+              data-focus-entrance={m.href ? true : undefined}
               className="min-w-0 flex-1"
               initial={reduce ? false : { opacity: 0, y: 40 }}
               whileInView={reduce ? undefined : { opacity: 1, y: 0 }}

@@ -9,23 +9,38 @@ html {
 
 /* A smooth scroll from the preceding Tab can still be running on card focus.
    Keep native keyboard scrolling instant here and across the long README. */
-html:has(.featured-project, .listed-project, .blog-page):has(:focus-visible),
+html:has(.featured-project, .listed-project, .blog-page, [data-focus-entrance]):has(:focus-visible),
 html:has(.blog-page :target),
 html:has(.project-detail :focus-visible),
 html:has(.case-study :focus-visible) {
   scroll-behavior: auto;
 }
 
-/* WebKit can sample an in-flight fade on the first Tab. Keep the listing
-   and Hero shells visible, and reveal their entrances from the preceding
-   keyboard stop. Pointer scrolling still uses the normal card animations. */
+/* WebKit can still sample the shell fade on the first Tab or Shift+Tab
+   if we wait for :focus-visible. Keep the component entrances independent. */
 .page-transition:has(.blog-page, .listed-project, .hero-actions),
-.page-transition:has(.project-detail, .case-study, [data-slot="button"]):has(:focus-visible) {
+.page-transition:has([data-focus-entrance], .not-found),
+.page-transition:has(.project-detail, .case-study):has(:focus-visible) {
   opacity: 1 !important;
 }
 
-/* A shared Button can be nested inside a translating entrance wrapper. */
-.page-transition:has(:focus-visible) div:has([data-slot="button"]),
+/* Only the marked entrances hide links. Preserve pointer gestures on
+   hovered cards and leave positioning and other Button ancestors alone. */
+.page-transition:has(:focus-visible) [data-focus-entrance] {
+  opacity: 1 !important;
+}
+
+.page-transition:has(:focus-visible) [data-focus-entrance]:not(:hover) {
+  transform: none !important;
+}
+
+/* Keep hover colors, but never transition the keyboard outline. */
+a[data-focus-entrance],
+[data-focus-entrance] a:not([data-slot="button"]) {
+  transition-property: color, border-color;
+}
+
+.page-transition:has(:focus-visible) .hero-actions,
 .page-transition:has(:focus-visible) .listed-project,
 .blog-page:has(:focus-visible) .blog-card,
 #projects:has(.project-link:focus-visible) .featured-project {
@@ -196,6 +211,8 @@ html:has(.case-study :focus-visible) {
   .link {
     @apply text-primary/70 hover:text-primary transform transition-colors duration-200;
   }
+  a[data-focus-entrance],
+  [data-focus-entrance] a:not([data-slot="button"]),
   .page-transition:has(.blog-page) a,
   .blog-page :is(input, button, pre),
   .project-link,

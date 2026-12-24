@@ -58,7 +58,7 @@ export default function NotFound() {
   }, [mode, current.fullText]);
 
   return (
-    <div className="bg-background fixed inset-0 flex flex-col items-center justify-center gap-6 select-none">
+    <div className="not-found bg-background fixed inset-0 flex flex-col items-center justify-center gap-6 select-none">
       <div className="flex items-baseline gap-3">
         <motion.h2
           initial={{ opacity: 0, scale: 0.8 }}
@@ -94,7 +94,11 @@ export default function NotFound() {
           className="bg-accent-foreground ml-1 inline-block h-6 w-1"
         />{" "}
       </p>
-      <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+      <motion.div
+        tabIndex={-1}
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+      >
         <Button asChild variant="ghost" size="lg" className="font-medium">
           <Link href="/">返回首頁</Link>
         </Button>
