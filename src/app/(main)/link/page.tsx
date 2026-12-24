@@ -24,10 +24,7 @@ export default function LinkPage() {
 
   return (
     <div className="container flex flex-col items-center select-none">
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        viewport={{ once: true }}
+      <div
         // Contain the rotating letter boxes; the visible ring fits inside this row.
         className="my-8 flex w-full flex-col items-center gap-4 overflow-x-clip"
       >
@@ -51,15 +48,12 @@ export default function LinkPage() {
         <h1 className={`text-4xl font-bold ${notoSerifTC.className}`}>
           YinCheng
         </h1>
-      </motion.div>
+      </div>
       <div className="flex w-full flex-col items-center">
         {links.map((link) => (
           <motion.div
             data-focus-entrance
             tabIndex={-1}
-            initial={{ opacity: 0, y: 20 }}
-            viewport={{ once: true }}
-            whileInView={{ opacity: 1, y: 0 }}
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
             key={link.href}

@@ -52,7 +52,7 @@ function getServerMotionSnapshot() {
 function Typewriter() {
   const { theme } = useTheme();
   const [sloganIndex, setSloganIndex] = useState(0);
-  const [displayText, setDisplayText] = useState("");
+  const [displayText, setDisplayText] = useState(slogans[0]);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
@@ -118,14 +118,11 @@ export function Hero() {
         ref={heroRef}
         className="mx-auto mb-16 max-w-4xl space-y-8 text-center"
       >
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reducedMotion === true ? 0 : 0.6 }}
-          className={`${notoSerifTC.className} text-5xl font-bold motion-reduce:!transform-none motion-reduce:!opacity-100 sm:text-6xl md:text-7xl`}
+        <h1
+          className={`${notoSerifTC.className} text-5xl font-bold sm:text-6xl md:text-7xl`}
         >
           <span className="text-primary">YinCheng</span>
-        </motion.h1>
+        </h1>
 
         <div className="flex h-20 items-center justify-center">
           <p className="text-muted-foreground font-mono text-xl sm:text-2xl">
@@ -133,7 +130,7 @@ export function Hero() {
                 match, and reduced motion never starts a hidden typewriter. */}
             <span className="motion-safe:hidden">{staticSlogan}</span>
             <span className="motion-reduce:hidden">
-              {reducedMotion === false && <Typewriter />}
+              {reducedMotion === false ? <Typewriter /> : slogans[0]}
             </span>
             <motion.span
               animate={{ opacity: reducedMotion === false ? [1, 0] : 0 }}
@@ -146,21 +143,13 @@ export function Hero() {
           </p>
         </div>
 
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={reducedMotion === true ? { duration: 0 } : { delay: 0.3 }}
-          className={`${notoSerifTC.className} text-muted-foreground mx-auto max-w-2xl text-lg motion-reduce:!opacity-100`}
+        <p
+          className={`${notoSerifTC.className} text-muted-foreground mx-auto max-w-2xl text-lg`}
         >
           大學生・軟體開發・網頁開發
-        </motion.p>
+        </p>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={reducedMotion === true ? { duration: 0 } : { delay: 0.5 }}
-          className="hero-actions flex flex-col items-center justify-center gap-4 motion-reduce:!transform-none motion-reduce:!opacity-100 sm:flex-row"
-        >
+        <div className="hero-actions flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Button size="lg" className="w-40" asChild>
             <Link href="#projects" scroll>
               我的專案
@@ -169,7 +158,7 @@ export function Hero() {
           <Button size="lg" variant="outline" className="w-40" asChild>
             <Link href="/about">關於我</Link>
           </Button>
-        </motion.div>
+        </div>
       </div>
       {showArrow && (
         <motion.div
@@ -179,11 +168,6 @@ export function Hero() {
             repeat: reducedMotion === false ? Infinity : 0,
           }}
           className="pointer-events-auto fixed bottom-8 left-1/2 z-50 -translate-x-1/2 cursor-pointer motion-reduce:!transform-none md:bottom-12"
-          onClick={() => {
-            document.getElementById("project")?.scrollIntoView({
-              behavior: "smooth",
-            });
-          }}
         >
           <Link href="#projects" aria-label="前往我的專案">
             <Icon
