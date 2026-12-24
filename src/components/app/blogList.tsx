@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
 import Fuse from "fuse.js";
 import { Icon } from "@iconify-icon/react";
 
@@ -19,6 +19,17 @@ export function BlogList({ posts }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [ready, setReady] = useState(false);
+
+  // A visitor can edit the SSR input before React attaches its handlers.
+  // Read the live value once on attachment, before the first controlled update.
+  const attachInput = useCallback((node: HTMLInputElement | null) => {
+    input.current = node;
+    if (node) {
+      setQuery(node.value);
+      setReady(true);
+    }
+  }, []);
 
   const fuse = useMemo(
     () =>
@@ -55,13 +66,14 @@ export function BlogList({ posts }: Props) {
   return (
     <div>
       <div className="relative mx-auto mb-8 max-w-md">
-        <Icon
-          icon="mdi:magnify"
+        <Search
+          size={16}
           aria-hidden="true"
           className="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2"
         />
         <input
-          ref={input}
+          ref={attachInput}
+          aria-describedby={ready ? undefined : "search-pending"}
           type="search"
           onKeyDown={(event) => {
             if (
@@ -79,6 +91,14 @@ export function BlogList({ posts }: Props) {
           aria-label="搜尋文章"
           className="border-muted-foreground bg-background placeholder:text-muted-foreground w-full rounded-lg border py-2 pr-10 pl-10 text-sm [&::-webkit-search-cancel-button]:hidden"
         />
+        {!ready && (
+          <p
+            id="search-pending"
+            className="text-muted-foreground absolute top-full mt-1 text-xs"
+          >
+            JavaScript 載入後會自動搜尋。
+          </p>
+        )}
         {query && (
           <button
             type="button"
@@ -112,7 +132,7 @@ export function BlogList({ posts }: Props) {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={currentPage <= 1}
+                disabled={!ready || currentPage <= 1}
                 onClick={() => setPage(currentPage - 1)}
               >
                 <Icon icon="mdi:chevron-left" />
@@ -124,7 +144,7 @@ export function BlogList({ posts }: Props) {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={currentPage >= totalPages}
+                disabled={!ready || currentPage >= totalPages}
                 onClick={() => setPage(currentPage + 1)}
               >
                 下一頁
