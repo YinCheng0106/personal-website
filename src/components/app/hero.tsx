@@ -159,7 +159,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={reducedMotion === true ? { duration: 0 } : { delay: 0.5 }}
-          className="flex flex-col items-center justify-center gap-4 motion-reduce:!transform-none motion-reduce:!opacity-100 sm:flex-row"
+          className="hero-actions flex flex-col items-center justify-center gap-4 motion-reduce:!transform-none motion-reduce:!opacity-100 sm:flex-row"
         >
           <Button size="lg" className="w-40" asChild>
             <Link href="#projects" scroll>

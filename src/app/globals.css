@@ -9,25 +9,27 @@ html {
 
 /* A smooth scroll from the preceding Tab can still be running on card focus.
    Keep native keyboard scrolling instant here and across the long README. */
-html:has(.featured-project, .blog-page):has(:focus-visible),
+html:has(.featured-project, .listed-project, .blog-page):has(:focus-visible),
 html:has(.blog-page :target),
 html:has(.project-detail :focus-visible),
 html:has(.case-study :focus-visible) {
   scroll-behavior: auto;
 }
 
-/* WebKit can paint the first Tab before focus interrupts the shell fade.
-   Keep the Blog shell visible and reveal each grid together on keyboard focus
-   so rapid Tab changes never restart a partial card entrance. */
-.page-transition:has(.featured-project, .project-detail, .case-study):has(:focus-visible),
-.page-transition:has(.blog-page),
-.blog-page:has(:focus-visible) .blog-card,
-#projects:has(.project-link:focus-visible) .featured-project {
+/* WebKit can sample an in-flight fade on the first Tab. Keep the listing
+   and Hero shells visible, and reveal their entrances from the preceding
+   keyboard stop. Pointer scrolling still uses the normal card animations. */
+.page-transition:has(.blog-page, .listed-project, .hero-actions),
+.page-transition:has(.project-detail, .case-study, [data-slot="button"]):has(:focus-visible) {
   opacity: 1 !important;
 }
 
+/* A shared Button can be nested inside a translating entrance wrapper. */
+.page-transition:has(:focus-visible) div:has([data-slot="button"]),
+.page-transition:has(:focus-visible) .listed-project,
 .blog-page:has(:focus-visible) .blog-card,
 #projects:has(.project-link:focus-visible) .featured-project {
+  opacity: 1 !important;
   transform: none !important;
 }
 

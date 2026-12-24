@@ -30,7 +30,7 @@ export function ProjectBlock({
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
       viewport={{ once: true }}
-      className="group"
+      className="listed-project group motion-reduce:!transform-none motion-reduce:!opacity-100"
     >
       <Link
         href={link}
