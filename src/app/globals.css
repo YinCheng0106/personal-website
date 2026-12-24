@@ -176,6 +176,15 @@ a[data-focus-entrance],
     width: max-content;
     min-width: 100%;
   }
+  /* Keep the sticky header 96px tall and fit seven controls beside YC. */
+  .nav-icon {
+    @apply grid h-11 w-[34px] place-items-center min-[375px]:w-[38px] min-[414px]:w-11 md:h-8 md:w-6;
+  }
+  .nav-icon[aria-current]::after {
+    content: "";
+    @apply absolute bottom-1 w-4 border-b-2;
+    border-color: currentColor;
+  }
   .link {
     @apply text-primary/70 hover:text-primary transform transition-colors duration-200;
   }

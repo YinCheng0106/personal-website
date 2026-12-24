@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { Icon } from "@iconify-icon/react";
+import { Github, Instagram, Linkedin } from "lucide-react";
+import { ThreadsIcon, XIcon } from "@/components/app/socialIcons";
 import { notoSerifTC } from "@/app/fonts";
 
 import { SectionTitle } from "@/components/app/sectionTitle";
@@ -22,12 +23,12 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 
-const contactLinks: { href: string; label: string, icon: string }[] = [
-  { href: "https://www.instagram.com/_yincheng_", label: "Instagram", icon: "ri:instagram-line" },
-  { href: "https://www.threads.com/@_yincheng_", label: "Threads", icon: "ri:threads-fill" },
-  { href: "https://x.com/Yin_Cheng0106", label: "X", icon: "ri:twitter-x-line" },
-  { href: "https://www.linkedin.com/in/yin-cheng-wen-94b18a27a/", label: "LinkedIn", icon: "ri:linkedin-box-fill" },
-  { href: "https://github.com/YinCheng0106", label: "GitHub", icon: "mdi:github" },
+const contactLinks = [
+  { href: "https://www.instagram.com/_yincheng_", label: "Instagram", icon: Instagram },
+  { href: "https://www.threads.com/@_yincheng_", label: "Threads", icon: ThreadsIcon },
+  { href: "https://x.com/Yin_Cheng0106", label: "X", icon: XIcon },
+  { href: "https://www.linkedin.com/in/yin-cheng-wen-94b18a27a/", label: "LinkedIn", icon: Linkedin },
+  { href: "https://github.com/YinCheng0106", label: "GitHub", icon: Github },
 ]
 
 export function AboutContent() {
@@ -71,12 +72,7 @@ export function AboutContent() {
             <div className="flex flex-wrap gap-3 pt-2">
               <Button variant="secondary" size="sm" asChild>
                 <Link href="https://github.com/YinCheng0106" target="_blank">
-                  <Icon
-                    icon="mdi:github"
-                    className="mr-1"
-                    width={16}
-                    height={16}
-                  />
+                  <Github aria-hidden="true" className="mr-1" size={16} />
                   GitHub
                 </Link>
               </Button>
@@ -181,7 +177,7 @@ export function AboutContent() {
         </section>
         <section>
           <SectionTitle title="聯絡" />
-          <div className="flex items-center justify-center space-x-4">
+          <div className="flex items-center justify-center gap-2">
             {contactLinks.map((link) => (
               <Tooltip key={link.href}>
                 <TooltipTrigger asChild>
@@ -195,9 +191,9 @@ export function AboutContent() {
                     aria-describedby={undefined}
                     rel="noopener noreferrer"
                     target="_blank"
-                    className="text-2xl link"
+                    className="link grid size-11 place-items-center"
                   >
-                    <Icon icon={link.icon} size={64} aria-hidden="true"/>
+                    <link.icon aria-hidden="true" />
                   </motion.a>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">{link.label}</TooltipContent>

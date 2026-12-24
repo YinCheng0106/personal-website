@@ -1,6 +1,7 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
+import { useHydrated } from "@/components/use-hydrated";
 import { useTheme } from "next-themes";
 
 import {
@@ -11,14 +12,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export function ModeToggle() {
+  const hydrated = useHydrated();
   const { setTheme } = useTheme();
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+      <DropdownMenuTrigger asChild disabled={!hydrated}>
         <button
           type="button"
-          className="link relative flex h-8 w-8 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          className="link nav-icon focus-visible:outline-primary relative cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50 md:w-8"
         >
           <Sun
             size={24}
