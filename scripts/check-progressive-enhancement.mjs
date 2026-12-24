@@ -119,9 +119,8 @@ async function run(browser, mode, width, query) {
   const errors = [];
   const marker = mode === "fragment" ? "page-transition" : "搜尋文章";
   await context.routeWebSocket("**/*", (s) => s.close());
-  await context.route("**/*", (route) => route.abort());
-  const page = await context.newPage();
-  await page.route("**/*", async (route) => {
+  let closing = false;
+  async function intercept(route) {
     const request = route.request(),
       url = new URL(request.url());
     const asset = /^\/_next\/static\/[\w./-]+\.(js|css|woff2)$/.test(
@@ -149,8 +148,20 @@ async function run(browser, mode, width, query) {
       }
     }
     await route.fulfill({ response });
+  }
+
+  // Keep one deny-by-default handler installed through context closure.
+  // Navigations can still have outstanding prefetches at teardown.
+  await context.route("**/*", async (route) => {
+    try {
+      if (closing) await route.abort();
+      else await intercept(route);
+    } catch (error) {
+      if (!closing) throw error;
+    }
   });
   try {
+    const page = await context.newPage();
     page.setDefaultTimeout(8000);
     page.on("pageerror", (e) => errors.push(e.name));
     if (mode === "disabled") {
@@ -246,8 +257,8 @@ async function run(browser, mode, width, query) {
       errors,
     });
   } finally {
+    closing = true;
     release();
-    await page.unrouteAll({ behavior: "wait" });
     await context.close();
   }
 }
