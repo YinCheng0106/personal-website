@@ -20,7 +20,7 @@ export function ModeToggle() {
       <DropdownMenuTrigger asChild disabled={!hydrated}>
         <button
           type="button"
-          className="link nav-icon focus-visible:outline-primary relative cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50 md:w-8"
+          className="link nav-icon outline-primary relative cursor-pointer transition-[color] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50 md:w-8"
         >
           <Sun
             size={24}

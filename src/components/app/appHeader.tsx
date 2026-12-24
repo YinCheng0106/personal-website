@@ -34,7 +34,7 @@ export default function AppHeader() {
         href="/"
         aria-label="YinCheng 首頁"
         aria-current={current("/")}
-        className="flex min-h-11 shrink-0 items-center md:min-h-8"
+        className="flex min-h-11 min-w-[34px] shrink-0 items-center transition-none md:min-h-8"
       >
         <span
           className={`${playfairDisplay.className} hidden text-2xl font-bold md:block`}
@@ -49,7 +49,7 @@ export default function AppHeader() {
       </Link>
       <nav
         aria-label="主要導覽"
-        className="[&_[aria-current]]:text-primary flex shrink-0 items-center md:gap-4"
+        className="[&_[aria-current]]:text-primary flex shrink-0 items-center md:gap-4 [&_a]:transition-[color]"
       >
         <div className="hidden gap-4 md:flex">
           {navItems.map((item) => (
@@ -75,7 +75,7 @@ export default function AppHeader() {
                 <Icon aria-hidden="true" />
               </Link>
             </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
+            <TooltipContent sideOffset={10}>{label}</TooltipContent>
           </Tooltip>
         ))}
 
