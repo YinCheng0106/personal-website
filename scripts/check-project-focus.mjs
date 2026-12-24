@@ -47,6 +47,19 @@ async function tab(page, key) {
           });
           window.focusFrame = {
             tag: target.tagName,
+            href: target.getAttribute("href"),
+            button: target.matches('[data-slot="button"]'),
+            listing:
+              location.pathname === "/projects" &&
+              !!target.closest("main.container"),
+            active: document.activeElement === target,
+            solid:
+              !style.transitionProperty
+                .split(", ")
+                .some((prop) => prop === "all" || prop.startsWith("outline")) &&
+              style.outlineStyle === "solid" &&
+              parseFloat(style.outlineWidth) >= 2 &&
+              parseFloat(style.outlineOffset) >= 2,
             role: target.getAttribute("role"),
             arrow: target.matches('a[aria-label="前往我的專案"]'),
             card: target.closest("#projects") !== null,
@@ -76,9 +89,15 @@ async function tab(page, key) {
   });
   const frame = await result.jsonValue();
   await result.dispose();
-  if (frame.card || frame.readme) {
+  if (frame.size.includes(0)) {
+    // Keep missing icon stops visible in the report, including the Hero arrow.
+    console.warn("Zero-area keyboard stop", page.url(), JSON.stringify(frame));
+  }
+  if (frame.card || frame.readme || frame.listing || frame.button) {
     assert(
-      frame.size.every((n) => n > 0) &&
+      frame.active &&
+        (!(frame.listing || frame.button) || frame.solid) &&
+        frame.size.every((n) => n > 0) &&
         frame.exposed &&
         frame.outline &&
         frame.opacity === 1,
@@ -96,6 +115,115 @@ async function tab(page, key) {
     }
   }
   return frame;
+}
+
+async function checkListing(page, key) {
+  await page.goto(origin + "/projects", { waitUntil: "domcontentloaded" });
+  const cards = await page
+    .locator("main.container a.project-link")
+    .evaluateAll((links) =>
+      links.map((link) => ({
+        href: link.getAttribute("href"),
+        top: link.getBoundingClientRect().top,
+      })),
+    );
+  assert(cards.length);
+  const viewport = page.viewportSize();
+  // Retain an offscreen case even when a shorter inventory fits at 900px.
+  const last = cards.at(-1);
+  if (viewport.width === 320 && last.top < viewport.height) {
+    await page.setViewportSize({
+      width: viewport.width,
+      height: Math.floor(last.top),
+    });
+  }
+  if (viewport.width === 320) {
+    assert(
+      await page
+        .locator("main.container a.project-link")
+        .last()
+        .evaluate((link) => link.getBoundingClientRect().top >= innerHeight),
+      "Start with the final listing card below the viewport",
+    );
+  }
+  console.log("Listing", cards.length, "cards", page.viewportSize());
+  let current;
+  for (let i = 0; i < 40 && !current?.listing; i++)
+    current = await tab(page, key);
+  assert(current.listing);
+  assert.equal(current.href, cards[0].href);
+  for (const card of cards.slice(1)) {
+    assert.equal((await tab(page, key)).href, card.href);
+  }
+  for (const card of cards.slice(0, -1).reverse()) {
+    assert.equal((await tab(page, "Shift+" + key)).href, card.href);
+  }
+  assert(!(await tab(page, "Shift+" + key)).listing);
+  await page.setViewportSize(viewport);
+}
+
+// Sample the painted outline outside the border, after recording the first
+// frame. The 2px gap separates it from the button fill in both themes.
+async function checkButtonContrast(page) {
+  const image = await page.screenshot({ scale: "css" });
+  const ratio = await page.evaluate(async (png) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + png;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const rect = document.activeElement.getBoundingClientRect();
+    function luminance(distance) {
+      const [r, g, b] = ctx.getImageData(
+        Math.floor(rect.x + rect.width / 2),
+        Math.round(rect.y) - distance,
+        1,
+        1,
+      ).data;
+      function linear(value) {
+        const n = value / 255;
+        return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+      }
+      return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    }
+    const background = luminance(7);
+    const ink = luminance(3);
+    return (
+      (Math.max(ink, background) + 0.05) / (Math.min(ink, background) + 0.05)
+    );
+  }, image.toString("base64"));
+  assert(
+    Number.isFinite(ratio) && ratio >= 3,
+    "Button outline contrast " + ratio,
+  );
+}
+
+async function checkActions(page, key, path, names) {
+  await page.goto(origin + path, { waitUntil: "domcontentloaded" });
+  let current;
+  for (let i = 0; i < 40 && !current?.button; i++)
+    current = await tab(page, key);
+  for (const [i, name] of names.entries()) {
+    if (i) current = await tab(page, key);
+    assert(current.button);
+    assert.equal(
+      await page
+        .getByRole("link", { name, exact: true })
+        .and(page.locator(":focus"))
+        .count(),
+      1,
+    );
+  }
+  // Capture both forward stops before any screenshot, then test the return trip.
+  await checkButtonContrast(page);
+  for (const name of names.slice(0, -1).reverse()) {
+    assert((await tab(page, "Shift+" + key)).button);
+    assert.equal(await page.locator(":focus").innerText(), name);
+    await checkButtonContrast(page);
+  }
 }
 
 async function checkCards(page, key, partial) {
@@ -247,7 +375,7 @@ async function checkCode(page, path) {
 for (const engine of ["chromium", "firefox", "webkit"]) {
   const browser = await playwright[engine].launch();
   try {
-    for (const width of [390, 1280]) {
+    for (const width of [320, 390, 1280]) {
       const page = await browser.newPage({
         viewport: { width, height: 900 },
         reducedMotion: width === 390 ? "reduce" : "no-preference",
@@ -261,17 +389,27 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
         if (
           request.method() !== "GET" ||
           url.origin !== origin ||
-          (!["/", ...codePages].includes(url.pathname) &&
+          (!["/", "/projects", "/about", "/stars", ...codePages].includes(
+            url.pathname,
+          ) &&
             !url.pathname.startsWith("/_next/static/"))
         ) {
           return route.abort();
         }
         const response = await route.fetch({ maxRedirects: 0 });
-        if (response.status() !== 200) return route.abort();
+        if (
+          response.status() !== 200 &&
+          !(url.pathname === "/stars" && response.status() === 404)
+        )
+          return route.abort();
         await route.fulfill({ response });
       });
       const option = engine === "webkit" && process.platform === "darwin";
       const key = option ? "Alt+Tab" : "Tab";
+      await checkListing(page, key);
+      await checkActions(page, key, "/", ["我的專案", "關於我"]);
+      await checkActions(page, key, "/about", ["GitHub"]);
+      await checkActions(page, key, "/stars", ["返回首頁"]);
       await checkCards(page, key, false);
       await checkCards(page, key, true);
       await checkReadme(page, key);
