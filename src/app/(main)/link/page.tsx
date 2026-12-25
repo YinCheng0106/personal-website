@@ -54,7 +54,8 @@ export default function LinkPage() {
           <motion.div
             data-focus-entrance
             tabIndex={-1}
-            whileHover={{ scale: 1.03 }}
+            // Leave room for the focus outline inside the 16px page gutter.
+            whileHover={{ scale: 1.015 }}
             whileTap={{ scale: 0.97 }}
             key={link.href}
             className="w-full"
