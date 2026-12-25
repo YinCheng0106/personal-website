@@ -103,6 +103,54 @@ async function checkNav(page) {
   );
 }
 
+async function checkProjectAnchor(page, engine) {
+  const tab =
+    engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  const hero = page.locator('.hero-actions a[href="#projects"]');
+  const arrow = page.getByRole("link", { name: "前往我的專案" });
+  await page.goto(origin + "/");
+  await page.locator('button[aria-haspopup="menu"]:enabled').waitFor();
+  await page.locator('.fixed > a[href="#projects"]').waitFor();
+  const entries = await page.evaluate(() => history.length);
+  async function checkLanding() {
+    await page.waitForURL(origin + "/#projects");
+    // The header reserves 96px. Allow one pixel for scroll rounding.
+    await page.waitForFunction(() => {
+      const heading = document.querySelector("#projects h2");
+      return (
+        scrollY > 0 &&
+        heading &&
+        Math.abs(heading.getBoundingClientRect().top - 96) <= 1
+      );
+    });
+    assert.equal(page.url(), origin + "/#projects");
+    assert.equal(await page.evaluate(() => history.length), entries + 1);
+  }
+
+  await hero.click();
+  await checkLanding();
+  for (const keyboard of [false, true]) {
+    await page.keyboard.press("Home");
+    await page.waitForFunction(() => scrollY === 0);
+    assert.equal(page.url(), origin + "/#projects");
+    if (keyboard) {
+      await arrow.waitFor();
+      // Native navigation leaves the sequential focus start at #projects.
+      await page.keyboard.press("Shift+" + tab);
+      assert(await arrow.evaluate((e) => e === document.activeElement));
+      await page.keyboard.press("Enter");
+    } else {
+      await hero.click();
+    }
+    await checkLanding();
+  }
+  await page.keyboard.press(tab);
+  assert.equal(
+    await page.evaluate(() => document.activeElement.getAttribute("href")),
+    "/projects/dpip",
+  );
+}
+
 async function run(browser, mode, width, query) {
   const context = await browser.newContext({
     viewport: { width, height: 900 },
@@ -140,7 +188,12 @@ async function run(browser, mode, width, query) {
       errors.push([url.pathname, response.status()]);
       return route.abort();
     }
-    if (asset && request.resourceType() === "script" && mode !== "disabled") {
+    if (
+      asset &&
+      request.resourceType() === "script" &&
+      mode !== "disabled" &&
+      mode !== "repeat"
+    ) {
       if (mode === "delay" || (await response.text()).includes(marker)) {
         held++;
         if (mode === "fail") return route.abort();
@@ -164,7 +217,9 @@ async function run(browser, mode, width, query) {
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
     page.on("pageerror", (e) => errors.push(e.name));
-    if (mode === "disabled") {
+    if (mode === "repeat") {
+      await checkProjectAnchor(page, browser.browserType().name());
+    } else if (mode === "disabled") {
       for (const path of content.keys()) {
         await page.goto(origin + path);
         await checkContent(page, path);
@@ -267,6 +322,7 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
   const browser = await pw[engine].launch();
   try {
     for (const width of [390, 320, 1280]) await run(browser, "disabled", width);
+    await run(browser, "repeat", 1280);
     await run(browser, "fragment", 1280);
     await run(browser, "delay", 320, "QAZXQZXQZX");
     await run(browser, "chunk", 390, "Next.js");
