@@ -63,8 +63,8 @@ export function ProjectBlock({
             )}
           </div>
 
-          <div className="flex-1 space-y-1">
-            <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <Heading className="text-muted-foreground group-hover:text-foreground text-lg font-semibold transition-colors duration-150">
                 {title}
               </Heading>
@@ -75,7 +75,7 @@ export function ProjectBlock({
                 {type}
               </Badge>
             </div>
-            <p className="text-muted-foreground group-hover:text-foreground line-clamp-1 text-sm transition-colors duration-150">
+            <p className="text-muted-foreground group-hover:text-foreground line-clamp-3 text-sm md:line-clamp-1 transition-colors duration-150">
               {description}
             </p>
           </div>

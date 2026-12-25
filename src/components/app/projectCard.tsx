@@ -39,10 +39,10 @@ export function ProjectCard({ project, stats }: Props) {
       >
         <Card className="group flex h-full flex-col overflow-hidden transition-[box-shadow,border-color] duration-300 hover:border-foreground/20 hover:shadow-lg">
           <CardHeader className="space-y-3 pb-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 <Icon icon="iconoir:repository" />
-                <CardTitle className="line-clamp-1 text-lg">
+                <CardTitle className="text-lg [overflow-wrap:anywhere]">
                   {project.title}
                 </CardTitle>
               </div>
@@ -53,7 +53,7 @@ export function ProjectCard({ project, stats }: Props) {
                 </Badge>
               )}
             </div>
-            <CardDescription className="line-clamp-3 text-sm">
+            <CardDescription className="line-clamp-3 text-sm [overflow-wrap:anywhere]">
               {project.summary}
             </CardDescription>
           </CardHeader>
