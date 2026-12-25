@@ -59,7 +59,7 @@ export default function NotFound() {
   }, [mode, current.fullText]);
 
   return (
-    <div className="not-found bg-background fixed inset-0 flex flex-col items-center justify-center gap-6 select-none">
+    <main className="not-found bg-background fixed inset-0 flex flex-col items-center justify-center gap-6 select-none">
       <div className="flex items-baseline gap-3">
         <h2
           className={`${notoSerifTC.className} text-8xl font-bold text-red-600 sm:text-9xl dark:text-red-500`}
@@ -122,6 +122,6 @@ export default function NotFound() {
       >
         <Icon icon="mdi:baseball" width={56} />
       </motion.div>
-    </div>
+    </main>
   );
 }

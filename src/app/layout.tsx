@@ -65,11 +65,11 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <main className="flex flex-1 flex-col">
+          <div className="flex flex-1 flex-col">
             {children}
             <SpeedInsights />
             <Analytics />
-          </main>
+          </div>
         </ThemeProvider>
       </body>
     </html>
