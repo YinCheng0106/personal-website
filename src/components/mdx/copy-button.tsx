@@ -1,19 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useHydrated } from "@/components/use-hydrated";
 
 export function CopyButton({ getText }: { getText: () => string }) {
   const [copied, setCopied] = useState(false);
 
+  const attempt = useRef(0);
   const hydrated = useHydrated();
   const Icon = copied ? Check : Copy;
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(getText());
+    const current = ++attempt.current;
+    setCopied(false);
+    try {
+      await navigator.clipboard.writeText(getText());
+    } catch {
+      // Permission denied or Clipboard API unavailable. Leave retry enabled.
+      return;
+    }
+    if (attempt.current !== current) return;
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(() => {
+      if (attempt.current === current) setCopied(false);
+    }, 2000);
   };
 
   if (!hydrated) return null;
