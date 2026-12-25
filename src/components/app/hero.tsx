@@ -151,9 +151,7 @@ export function Hero() {
 
         <div className="hero-actions flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Button size="lg" className="w-40" asChild>
-            <Link href="#projects" scroll>
-              我的專案
-            </Link>
+            <a href="#projects">我的專案</a>
           </Button>
           <Button size="lg" variant="outline" className="w-40" asChild>
             <Link href="/about">關於我</Link>
@@ -169,7 +167,7 @@ export function Hero() {
           }}
           className={`left-1/2 z-30 -translate-x-1/2 motion-reduce:!transform-none ${reducedMotion === null ? "absolute bottom-40 md:bottom-44" : "fixed bottom-8 md:bottom-12"}`}
         >
-          <Link
+          <a
             href="#projects"
             aria-label="前往我的專案"
             className="outline-primary grid size-11 place-items-center transition-none focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -179,7 +177,7 @@ export function Hero() {
               size={32}
               className="text-muted-foreground drop-shadow-lg"
             />
-          </Link>
+          </a>
         </motion.div>
       )}
     </section>
