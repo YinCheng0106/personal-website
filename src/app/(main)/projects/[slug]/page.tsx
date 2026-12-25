@@ -87,13 +87,13 @@ export default async function ProjectPage({ params }: Props) {
     <div className="project-detail container mx-auto px-4 py-8">
       <header className="grid grid-cols-1 md:flex items-center justify-between border-b pb-4">
         {/* Project Tilte & Slug */}
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 items-center gap-4">
           <Icon
             icon={typeIcon[project.presentation.type] || "iconoir:repository"}
             width={48}
             height={48}
           />
-          <div className="flex flex-col">
+          <div className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
             <h1 className="text-3xl font-bold">{project.title}</h1>
             {
               project.slug !== project.title
