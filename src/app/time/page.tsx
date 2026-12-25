@@ -25,5 +25,9 @@ export const metadata: Metadata = {
 };
 
 export default function TimePage() {
-  return <Midnight />;
+  return (
+    <main>
+      <Midnight />
+    </main>
+  );
 }

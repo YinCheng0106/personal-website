@@ -27,7 +27,7 @@ export default function AppHeader() {
   }
 
   return (
-    <div
+    <header
       className={`bg-background/95 [&_a]:outline-primary sticky top-0 z-40 flex items-center justify-between gap-2 px-4 py-[26px] backdrop-blur-sm select-none min-[375px]:px-8 md:py-8 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2`}
     >
       <Link
@@ -105,6 +105,6 @@ export default function AppHeader() {
         </Link>
         <ModeToggle />
       </nav>
-    </div>
+    </header>
   );
 }
