@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
-import { decide, publish, replace, start } from "./photos";
+import { decide, inventory, publish, replace, start } from "./photos";
 import { decodeInput, encode, inspect, sha } from "./photo-processing";
 import { parsePhotoRecords, publishedPhotos } from "../src/lib/photos";
 
@@ -89,6 +89,7 @@ test("closes a batch over current individual approvals only", async () => {
   await expect(decide(dir, "approve", id, hash)).rejects.toThrow();
   await decide(dir, "approve", id, hash + ":website+cdn+index");
   await expect(publish(dir, dest)).rejects.toThrow();
+  await expect(inventory(dir, dest)).rejects.toThrow();
   await decide(dir, "reject", denied);
   await publish(dir, dest);
   await publish(dir, dest, true);
@@ -98,20 +99,41 @@ test("closes a batch over current individual approvals only", async () => {
   expect(manifest.photos.map((p) => p.id)).toEqual([id]);
   expect(raw).not.toMatch(/PRIVATE|private-name|batch|\.jpg|\/Users/);
   expect(sha(readFileSync(source))).toBe(sha(bytes));
+  const plan = await inventory(dir, dest);
+  expect(plan.kind).toBe("example");
+  expect(plan.manifestSHA256).toBe(sha(raw));
+  expect(plan.manifestBytes).toBe(Buffer.byteLength(raw));
+  expect(plan.cacheControl).toBe("public, max-age=300, s-maxage=3600");
+  expect(plan.objects).toHaveLength(3);
+  expect(JSON.stringify(plan)).not.toContain(denied);
+  expect(JSON.stringify(plan)).not.toMatch(
+    /private-name|batch|\.jpg|\/Users|\.json|alt|橙色/,
+  );
+  for (const object of plan.objects) {
+    expect(object.key).toBe(`v1/${id}/${object.sha256}-${object.width}.webp`);
+    expect(object.url).toBe("https://photos.yincheng.app/" + object.key);
+    expect(object.type).toBe("image/webp");
+    const data = readFileSync(join(dest, object.key));
+    expect(data.length).toBe(object.bytes);
+    expect(sha(data)).toBe(object.sha256);
+  }
   await expect(publish(dir, dest)).rejects.toThrow();
   const extra = join(dest, "unknown");
   writeFileSync(extra, "x");
+  await expect(inventory(dir, dest)).rejects.toThrow();
   await expect(publish(dir, dest, true)).rejects.toThrow();
   renameSync(extra, join(root, "unknown"));
   const sub = join(dest, "v1", id),
     file = join(sub, readdirSync(sub)[0]);
   renameSync(file, join(root, "missing"));
+  await expect(inventory(dir, dest)).rejects.toThrow();
   await expect(publish(dir, dest, true)).rejects.toThrow();
   symlinkSync(join(root, "missing"), file);
   await expect(publish(dir, dest, true)).rejects.toThrow();
   edit(2);
   await expect(publish(dir, join(root, "changed"))).rejects.toThrow();
   await decide(dir, "reject", id);
+  await expect(inventory(dir, dest)).rejects.toThrow();
   await expect(publish(dir, join(root, "withdrawn"))).rejects.toThrow();
 });
 

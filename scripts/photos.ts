@@ -264,6 +264,29 @@ async function validate(dir: string, manifest: Manifest) {
   check(!expected.size, "Incomplete export");
 }
 
+// Generate an offline plan only from the exact export checked against current
+// approvals. It stays outside the export and never grants permission to upload.
+export async function inventory(folder: string, target: string) {
+  const dir = privatePath(folder),
+    dest = privatePath(target);
+  check(!dest.startsWith(dir + sep), "Separate proof from export");
+  const manifest = await selected(dir);
+  await validate(dest, manifest);
+  const raw = json(manifest);
+  return {
+    kind: manifest.kind,
+    manifestSHA256: sha(raw),
+    manifestBytes: Buffer.byteLength(raw),
+    cacheControl: "public, max-age=300, s-maxage=3600",
+    objects: manifest.photos.flatMap(({ id, variants }) =>
+      variants.map((variant) => {
+        const key = objectKey(id, variant);
+        return { key, url: deliveryOrigin + "/" + key, ...variant };
+      }),
+    ),
+  };
+}
+
 export async function publish(
   folder: string,
   target: string,
@@ -331,7 +354,10 @@ if (import.meta.main) {
     if (action === "import") await start(folder, args);
     else if (action === "replace")
       await replace(folder, args[0], args[1], args[2]);
-    else if (action === "export" || action === "verify")
+    else if (action === "inventory") {
+      check(args.length === 1, "Expected one export directory");
+      process.stdout.write(json(await inventory(folder, args[0])));
+    } else if (action === "export" || action === "verify")
       console.log(
         (await publish(folder, args[0], action === "verify")) ?? "Verified",
       );
