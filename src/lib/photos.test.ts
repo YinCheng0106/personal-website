@@ -17,7 +17,7 @@ const record = {
     width,
     height,
     sha256: "b".repeat(64),
-    type: "image/webp",
+    type: "image/webp" as const,
     bytes: 1234,
   })),
 };
