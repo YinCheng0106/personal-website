@@ -1,3 +1,5 @@
+import { JsonLd } from "@/components/app/jsonLd";
+import { profile } from "@/lib/structured-data";
 import { pageMetadata } from "@/lib/page-metadata";
 import { AboutContent } from "./aboutContent";
 
@@ -10,5 +12,10 @@ export const metadata = pageMetadata({
 });
 
 export default function AboutPage() {
-  return <AboutContent />;
+  return (
+    <>
+      <JsonLd data={profile} />
+      <AboutContent />
+    </>
+  );
 }

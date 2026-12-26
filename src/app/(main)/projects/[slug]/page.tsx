@@ -1,3 +1,5 @@
+import { JsonLd } from "@/components/app/jsonLd";
+import { projectWork } from "@/lib/structured-data";
 import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import Image from "next/image";
@@ -63,6 +65,9 @@ export default async function ProjectPage({ params }: Props) {
 
   return (
     <div className="project-detail container mx-auto px-4 py-8">
+      {project.publicationStatus === "published" && (
+        <JsonLd data={projectWork(project)} />
+      )}
       <header className="grid grid-cols-1 md:flex items-center justify-between border-b pb-4">
         {/* Project Tilte & Slug */}
         <div className="flex min-w-0 items-center gap-4">
