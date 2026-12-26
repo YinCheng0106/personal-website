@@ -62,11 +62,11 @@ export function AboutContent() {
             className={`${notoSerifTC.className} md:col-span-1`}
           >
             <h1 className={`mb-4 text-4xl font-bold`}> YinCheng</h1>
-            <p className="text-muted-foreground text-lg">
-              就讀於台灣靜宜大學資訊工程系
+            <p className="text-muted-foreground mb-3 text-lg leading-relaxed">
+              我從網頁前端開始，後來也用 Flutter 和 Swift 做行動應用。
             </p>
-            <p className="text-muted-foreground text-lg">
-              用程式解決問題，擅長 前端開發 & UI/UX
+            <p className="text-muted-foreground mb-3 text-lg leading-relaxed">
+              我關心介面怎麼回應意外狀況，像是天氣資料過期，或相機把坐著屈膝算成一次深蹲。這些問題讓我學會把使用情境寫進測試。
             </p>
 
             <div className="flex flex-wrap gap-3 pt-2">
@@ -81,7 +81,7 @@ export function AboutContent() {
         </section>
 
         <section>
-          <SectionTitle title="技能" />
+          <SectionTitle title="我做過的專案" />
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <Card
@@ -89,19 +89,66 @@ export function AboutContent() {
               >
                 <CardHeader className="flex flex-inline justify-between">
                   <CardTitle className={`text-2xl font-semibold`}>
-                    前端架構
+                    開源協作
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <LogoBadge logo="devicon:flutter" size={24} />
+                    <LogoBadge logo="devicon:swift" size={24} />
+                  </div>
+                </CardHeader>
+                <CardContent data-focus-entrance>
+                  <p className="text-muted-foreground text-lg">
+                    在 ExpTechTW 的 DPIP，我用 SwiftUI 和 WidgetKit 做天氣小工具。系統未必準時更新，所以我讓畫面在預報到期時停止顯示舊資料。
+                  </p>
+                  <Link href="/projects/dpip/case-study" className="link mt-4 inline-block underline underline-offset-4">
+                    DPIP 的小工具如何更新
+                  </Link>
+                </CardContent>
+              </Card>
+            </div>
+            <div>
+              <Card
+                className={`${notoSerifTC.className} border-muted shadow md:col-span-1 h-full`}
+              >
+                <CardHeader className="flex flex-inline justify-between">
+                  <CardTitle className={`text-2xl font-semibold`}>
+                    畢業專題
                   </CardTitle>
                   <div className="flex items-center gap-2">
                     <LogoBadge logo="devicon:nextjs" size={24} />
+                    <LogoBadge logo="devicon:python" size={24} />
+                  </div>
+                </CardHeader>
+                <CardContent data-focus-entrance>
+                  <p className="text-muted-foreground text-lg">
+                    我在 PersonAI 擔任組長，和組員一起研究運動計次。為了分辨深蹲和坐姿屈膝，我把髖部移動也納入判斷。專題已完成。
+                  </p>
+                  <Link href="/projects/personai-api/case-study" className="link mt-4 inline-block underline underline-offset-4">
+                    PersonAI 的深蹲誤計案例
+                  </Link>
+                </CardContent>
+              </Card>
+            </div>
+            <div>
+              <Card
+                className={`${notoSerifTC.className} border-muted shadow md:col-span-1 h-full`}
+              >
+                <CardHeader className="flex flex-inline justify-between">
+                  <CardTitle className={`text-2xl font-semibold`}>
+                    網站開發
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
                     <LogoBadge logo="devicon:react" size={24} />
                     <LogoBadge logo="devicon:tailwindcss" size={24} />
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <p className={`text-muted-foreground text-lg`}>
-                    前端框架是我最熟悉的領域，尤其是 React 和
-                    Next.js。我喜歡使用這些工具來構建高效、可維護的用戶界面，並且不斷學習新的前端技術以提升我的技能。像本網站就是利用Next.js加上Tailwind CSS開發的
+                <CardContent data-focus-entrance>
+                  <p className="text-muted-foreground text-lg">
+                    這個網站用 Next.js 製作。我把文章和專案說明放在儲存庫裡，也測試關閉 JavaScript 後，讀者能不能走到想看的內容。
                   </p>
+                  <Link href="/projects/personal-website" className="link mt-4 inline-block underline underline-offset-4">
+                    本站的發布與測試流程
+                  </Link>
                 </CardContent>
               </Card>
             </div>
@@ -111,61 +158,20 @@ export function AboutContent() {
               >
                 <CardHeader className="flex flex-inline justify-between">
                   <CardTitle className={`text-2xl font-semibold`}>
-                    應用開發
-                  </CardTitle>
-                  <div className="flex items-center gap-2">
-                    <LogoBadge logo="devicon:flutter" size={24} />
-                    <LogoBadge logo="devicon:reactnative" size={24} />
-                    <LogoBadge logo="devicon:swift" size={24} />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <p className={`text-muted-foreground text-lg`}>
-                    我在應用開發領域有豐富的經驗，特別是在 Flutter、React Native 和 Swift 等框架上。我擅長使用這些工具來開發高效、可維護的應用程式，並且不斷學習新的應用開發技術以提升我的技能
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-            <div>
-              <Card
-                className={`${notoSerifTC.className} border-muted shadow md:col-span-1 h-full`}
-              >
-                <CardHeader className="flex flex-inline justify-between">
-                  <CardTitle className={`text-2xl font-semibold`}>
-                    工具開發
-                  </CardTitle>
-                  <div className="flex items-center gap-2">
-                    <LogoBadge logo="devicon:npm" size={24} />
-                    <LogoBadge logo="devicon:nodejs" size={24} />
-                    <LogoBadge logo="devicon:vscode" size={24} />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <p className={`text-muted-foreground text-lg`}>
-                    在工具開發方面，為了解決其他開發項目的問題，所以開發了一個iso-countries-utils，解決了國家代碼的問題。
-                    還有開發VSCode Extension，ErrTracker，可以追蹤當日的所有程式錯誤並且記錄
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-            <div data-focus-entrance>
-              <Card
-                className={`${notoSerifTC.className} border-muted shadow md:col-span-1 h-full`}
-              >
-                <CardHeader className="flex flex-inline justify-between">
-                  <CardTitle className={`text-2xl font-semibold`}>
-                    機器人開發
+                    資料串接
                   </CardTitle>
                   <div className="flex items-center gap-2">
                     <LogoBadge logo="devicon:discordjs" size={24} />
                     <LogoBadge logo="logos:discord-icon" size={24} />
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <p className={`text-muted-foreground text-lg`}>
-                    在機器人方面，我有開發一個名為「<Link href="https://bot.yincheng.app" className="link">YINLA</Link>」的 Discord 機器人，
-                    擁有翻譯、加入通知、中華職棒賽程資訊、天氣資訊、地震報告(含推播功能)、中油油價等等功能，並且持續開發中。
+                <CardContent data-focus-entrance>
+                  <p className="text-muted-foreground text-lg">
+                    我寫了 YINLA，讓大家在 Discord 查詢臺灣的生活資訊。一次重複推播的問題，讓我從油價來源一路追到資料庫裡的日期欄位。
                   </p>
+                  <Link href="/projects/yinla-bot/case-study" className="link mt-4 inline-block underline underline-offset-4">
+                    YINLA 的油價通知修正
+                  </Link>
                 </CardContent>
               </Card>
             </div>

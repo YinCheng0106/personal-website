@@ -9,31 +9,23 @@ import { notoSerifTC } from "@/app/fonts";
 import { ChevronDown } from "lucide-react";
 
 const slogans = [
-  "Hello!",
-  "每一個專案，都是我成長的足跡",
-  "寫程式是我的熱情，也是我與世界溝通的方式",
-  "在代碼的世界裡，我尋找無限的可能性",
-  "相信技術能讓生活更有溫度",
-  "靜靜思考、專注創造，讓每一行程式都成為故事的開端",
-  "休息是為了走更長遠的路",
-  "但我一休息就半天過去了:)",
+  "我寫網站，也做 iOS 小工具",
+  "我喜歡從使用者遇到的問題開始",
+  "預報過期了，畫面該顯示什麼？",
+  "坐著動膝蓋，也算一次深蹲嗎？",
 ];
 
 const slogans_light = [
-  "Hello!",
-  "淺色模式很亮齁",
-  "要瞎了對不對:)",
-  "右上角可以切換深色模式喔！",
-  "每一個專案，都是我成長的足跡",
-  "寫程式是我的熱情，也是我與世界溝通的方式",
-  "休息是為了走更長遠的路",
-  "但我一休息就半天過去了:)",
+  slogans[0],
+  slogans[1],
+  "切換主題時，焦點去哪了？",
+  slogans[3],
 ];
 
 // Motion 12.23.24 snapshots this preference in useState without subscribing
 // React to later changes. Keep this subscription local to the Hero.
 const motionQuery = "(prefers-reduced-motion: reduce)";
-const staticSlogan = slogans[1];
+const staticSlogan = slogans[0];
 
 function subscribeToReducedMotion(onChange: () => void) {
   const query = window.matchMedia(motionQuery);
@@ -116,7 +108,7 @@ export function Hero() {
     <section className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 select-none">
       <div
         ref={heroRef}
-        className="mx-auto mb-16 max-w-4xl space-y-8 text-center [@media(height<45rem)]:mb-20"
+        className="mx-auto mb-16 w-full max-w-4xl space-y-8 text-center [@media(height<45rem)]:mb-20"
       >
         <h1
           className={`${notoSerifTC.className} text-5xl font-bold sm:text-6xl md:text-7xl`}
@@ -124,8 +116,14 @@ export function Hero() {
           <span className="text-primary">YinCheng</span>
         </h1>
 
-        <div className="flex h-20 items-center justify-center">
-          <p className="text-muted-foreground font-mono text-xl sm:text-2xl">
+        <p className={`${notoSerifTC.className} text-base sm:text-xl`}>
+          <span className="block sm:inline">Software Engineering</span>
+          <span className="hidden sm:inline"> · </span>
+          <span className="block sm:inline">Product Development</span>
+        </p>
+
+        <div className="flex h-16 items-center justify-center">
+          <p className="text-muted-foreground text-lg text-balance sm:text-2xl">
             {/* CSS resolves the media query before hydration; both initial trees
                 match, and reduced motion never starts a hidden typewriter. */}
             <span className="motion-safe:hidden">{staticSlogan}</span>
@@ -142,12 +140,6 @@ export function Hero() {
             />
           </p>
         </div>
-
-        <p
-          className={`${notoSerifTC.className} text-muted-foreground mx-auto max-w-2xl text-lg`}
-        >
-          大學生・軟體開發・網頁開發
-        </p>
 
         <div className="hero-actions flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Button size="lg" className="w-40" asChild>

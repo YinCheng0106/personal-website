@@ -96,21 +96,21 @@ export default async function ProjectPage({ params }: Props) {
               {githubStats?.stars !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
                   <Icon icon="mdi:star-outline" aria-hidden="true" />
-                  <span className="sr-only">Stars </span>
+                  <span>Stars </span>
                   {githubStats.stars}
                 </div>
               )}
               {githubStats?.forks !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
                   <Icon icon="mdi:source-fork" aria-hidden="true" />
-                  <span className="sr-only">Forks </span>
+                  <span>Forks </span>
                   {githubStats.forks}
                 </div>
               )}
               {githubStats?.watchers !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
                   <Icon icon="mdi:eye-outline" aria-hidden="true" />
-                  <span className="sr-only">Watchers </span>
+                  <span>Watchers </span>
                   {githubStats.watchers}
                 </div>
               )}
@@ -136,7 +136,7 @@ export default async function ProjectPage({ params }: Props) {
                   )}
                 </Link>
               ))}
-              {githubStats?.license && (
+              {githubStats?.license && githubStats.license.spdx_id !== "NOASSERTION" && (
                 <div className="text-muted-foreground flex min-w-0 max-w-full items-center gap-1">
                   <Link
                     href={

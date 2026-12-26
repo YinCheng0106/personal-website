@@ -395,11 +395,11 @@ for (const path of [
     const featured = [...body.matchAll(/href="\/projects\/([^/"?#]+)"/g)].map(
       ([, slug]) => slug,
     );
-    assert.deepEqual(featured.sort(), [
+    assert.deepEqual(featured, [
       "dpip",
       "personai-api",
+      "personal-website",
       "quotamew",
-      "yinla-bot",
     ]);
   }
   if (path === "/projects/quotamew") {
