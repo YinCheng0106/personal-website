@@ -21,9 +21,10 @@ function cardProps(node: ReactNode): unknown[] {
 }
 
 test("renders only local card fields and public counts, even during an outage", async () => {
-  const featured = projects
-    .filter((p) => p.presentation.featured)
-    .sort((a, b) => a.title.localeCompare(b.title));
+  const featured = projects.filter((p) => p.presentation.featured);
+  expect(featured.map((project) => project.slug)).toEqual([
+    "dpip", "personai-api", "personal-website", "quotamew",
+  ]);
   const original = globalThis.fetch;
   try {
     for (const scenario of ["public", "private", "unavailable"]) {
@@ -71,6 +72,7 @@ test("renders only local card fields and public counts, even during an outage", 
         expect(html).toContain(`href="/projects/${project.slug}"`);
         expect(html).toContain(project.summary);
       }
+      expect(html).toContain("團隊協作");
       expect(html.includes("mdi:star-outline")).toBe(scenario === "public");
       expect(html.includes("mdi:source-fork")).toBe(scenario === "public");
     }

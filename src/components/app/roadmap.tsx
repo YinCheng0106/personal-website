@@ -44,7 +44,7 @@ const milestones: Milestone[] = [
     period: "2022",
     title: "開發 YINLA Discord 機器人",
     description:
-      "整合翻譯、入群通知、中華職棒賽程、天氣、地震報告（含即時推播）與中油油價等功能，至今仍持續維護與擴充。",
+      "整合翻譯、入群通知、中華職棒賽程、天氣、地震報告（含即時推播）與中油油價等功能。",
     logos: ["devicon:discordjs", "logos:discord-icon"],
   },
   {
@@ -67,12 +67,12 @@ const milestones: Milestone[] = [
     period: "2025",
     title: "打造開發工具",
     description:
-      "為了解決開發中的痛點，發佈 iso-countries-utils npm 套件，並打造 VSCode 擴充套件 ErrTracker，自動追蹤並記錄每日的程式錯誤。",
+      "把專案常用的國家代碼查詢和轉換整理成 iso-countries-utils，在 npm 發布。",
     logos: ["devicon:npm", "devicon:nodejs", "devicon:vscode"],
   },
   {
     period: "2025",
-    title: "打造個人網站 (本網站)",
+    title: "架設個人網站",
     description:
       "以 Next.js 與 Tailwind CSS 從零打造這個網站，作為作品、文章與想法的集散地。",
     logos: ["devicon:nextjs", "devicon:tailwindcss"],
@@ -81,7 +81,7 @@ const milestones: Milestone[] = [
     period: "2025",
     title: "加入 Exptech Studio",
     description:
-      "加入 Exptech Studio，和團隊一起投入防災與即時資訊服務的開發，把興趣延伸成能真正影響他人的產品，主要負責 前端、UI/UX 以及 DPIP 部分。",
+      "從前端介面開始，和團隊一起開發防災資訊 App DPIP。",
     image: "/roadmap/exptech-studio.png",
     imageAlt: "Exptech Studio",
     href: "https://exptech.com.tw",
@@ -90,7 +90,7 @@ const milestones: Milestone[] = [
     period: "2026",
     title: "投入 App 開發",
     description:
-      "主要開發 SwiftUI(iOS 端)，以 Flutter 為輔，目前兩個都在學習中。",
+      "在 DPIP 串接 Flutter 和 iOS 原生介面，處理天氣小工具、地震速報即時動態和報告分享。",
     logos: ["devicon:swift", "devicon:flutter"],
   },
 ];

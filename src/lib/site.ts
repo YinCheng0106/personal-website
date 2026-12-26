@@ -2,7 +2,7 @@ export const siteConfig = {
   name: "YinCheng",
   url: "https://yincheng.app",
   title: "YinCheng",
-  description: "YinCheng 的個人網站，收錄參與開發的專案、技術文章與聯絡方式。",
+  description: "YinCheng 的作品與技術筆記，從 DPIP 的 iOS 天氣小工具到 PersonAI 的動作計次，記錄我如何設計介面、驗證判斷邏輯和參與團隊協作。",
   author: "YinCheng",
   locale: "zh_TW",
   blog: {

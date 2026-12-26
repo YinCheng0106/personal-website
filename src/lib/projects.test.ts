@@ -53,6 +53,20 @@ describe("Project v2 portfolio integration", () => {
     expect(getProjectBySlug("quotamew")?.publicationStatus).toBe("published");
   });
 
+  test("gives each public project an engineering decision and public evidence", () => {
+    for (const project of projects) {
+      expect(project.overview?.status).toBeTruthy();
+      expect(project.overview?.decision).toBeTruthy();
+      const links = project.contributionEvidence ?? [];
+      expect(links.length).toBeGreaterThan(0);
+      expect(new Set(links.map((link) => link.href)).size).toBe(links.length);
+      for (const { href, label } of links) {
+        expect(label.trim().length).toBeGreaterThan(4);
+        expect(href).toMatch(/^https:\/\/github\.com\//);
+      }
+    }
+  });
+
   test("keeps the other legacy slugs and repository links", () => {
     const expectedLinks = {
       "personal-website": "YinCheng0106/personal-website",
@@ -73,20 +87,26 @@ describe("Project v2 portfolio integration", () => {
     expect(project.attribution).toEqual({
       kind: "team",
       name: "ExpTechTW",
-      role: "Contributor — iOS weather widgets",
+      role: "Contributor — iOS widgets, EEW Live Activities and report sharing",
     });
     expect(project.summary).toContain("我參與 iOS 天氣小工具");
     expect(getPrimaryRepository(project)?.repository).toBe("ExpTechTW/DPIP");
-    expect(project.contributionEvidence?.map(({ href }) => href)).toEqual(
-      [576, 579, 580, 582, 607, 608, 629].map(
+    expect(project.contributionEvidence?.map(({ href }) => href)).toEqual([
+      ...[576, 579, 580, 582, 607, 608, 629].map(
         (number) => `https://github.com/ExpTechTW/DPIP/pull/${number}`,
       ),
-    );
+      "https://github.com/ExpTechTW/DPIP/releases/tag/v26.4",
+      ...[743, 734, 735, 688, 752, 762, 603, 749].map(
+        (number) => `https://github.com/ExpTechTW/DPIP/pull/${number}`,
+      ),
+    ]);
   });
 
   test("presents PersonAI as a student-team web and API product", () => {
     const project = getProjectBySlug("personai-api")!;
     expect(project.title).toBe("PersonAI");
+    expect(project.lifecycle).toBe("completed");
+    expect(project.overview?.status).toContain("公開服務與維護已停止");
     expect(project.attribution).toEqual({
       kind: "team",
       name: "大學畢業專題學生團隊",
@@ -104,7 +124,10 @@ describe("Project v2 portfolio integration", () => {
   test("presents QuotaMew with its application and documentation repositories", () => {
     const project = getProjectBySlug("quotamew")!;
     expect(project.summary).toContain("macOS 選單列");
-    expect(project.summary).toContain("Claude Code 整合仍屬實驗性、未驗證");
+    expect(project.summary).toContain("大部分程式碼由 AI 協助完成");
+    expect(project.overview?.decision).toContain(
+      "Claude Code 整合仍屬實驗性、未驗證",
+    );
     expect(project.repositories?.map(({ repository }) => repository)).toEqual([
       "YinCheng0106/QuotaMew",
       "YinCheng0106/QuotaMew-docs",
@@ -114,7 +137,7 @@ describe("Project v2 portfolio integration", () => {
     );
   });
 
-  test("presents one featured YINLA product with Bot and Website sources", () => {
+  test("presents one listed YINLA product with Bot and Website sources", () => {
     const project = getProjectBySlug("yinla-bot")!;
     expect(projectV2s.filter(({ id }) => id.startsWith("yinla-"))).toEqual([
       project,
@@ -122,7 +145,7 @@ describe("Project v2 portfolio integration", () => {
     expect(project.id).toBe("yinla-bot");
     expect(project.title).toBe("YINLA");
     expect(project.publicationStatus).toBe("published");
-    expect(project.presentation.featured).toBe(true);
+    expect(project.presentation.featured).toBe(false);
     expect(getProjectBySlug("yinla-bot-website")).toBeUndefined();
     expect(project.attribution?.name).toBe("YINLA-TEAM");
     expect(project.repositories?.map(({ repository }) => repository)).toEqual([
@@ -135,14 +158,13 @@ describe("Project v2 portfolio integration", () => {
     );
   });
 
-  test("features exactly DPIP, PersonAI, QuotaMew, and YINLA", () => {
+  test("features four projects in editorial order", () => {
     expect(
       projects
         .filter((project) => project.presentation.featured)
-        .map((project) => project.title)
-        .sort(),
-    ).toEqual(["DPIP", "PersonAI", "QuotaMew", "YINLA"]);
-    for (const slug of ["personal-website", "iso-countries-utils"]) {
+        .map((project) => project.title),
+    ).toEqual(["DPIP", "PersonAI", "Personal Website", "QuotaMew"]);
+    for (const slug of ["yinla-bot", "iso-countries-utils"]) {
       expect(getProjectBySlug(slug)?.presentation.featured).toBe(false);
     }
   });

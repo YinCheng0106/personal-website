@@ -42,7 +42,8 @@ const summary = z.object({
   forks_count: count,
 });
 const repository = summary.extend({
-  watchers_count: count,
+  // GitHub REST watchers_count duplicates stars. Only subscribers watch the repo.
+  subscribers_count: count,
   topics: z.array(text(50)).max(20).catch([]),
   license: z
     .object({
@@ -276,7 +277,7 @@ export async function getProjectGitHubDetails(
     status: "ok" as const,
     data: {
       ...counts(data),
-      watchers: data.watchers_count,
+      watchers: data.subscribers_count,
       license: data.license,
       topics: data.topics,
       homepage: data.homepage,

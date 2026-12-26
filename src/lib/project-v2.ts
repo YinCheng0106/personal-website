@@ -5,6 +5,8 @@ export type ProjectV2 = {
   slug: string;
   title: string;
   summary: string;
+  /** Current context for the product, separate from historical articles. */
+  overview?: { status: string; decision: string };
   presentation: {
     type: string;
     language?: string;

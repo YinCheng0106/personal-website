@@ -1,3 +1,4 @@
+import { getAllPostsMeta } from "@/lib/posts";
 import { JsonLd } from "@/components/app/jsonLd";
 import { projectWork } from "@/lib/structured-data";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -63,13 +64,15 @@ export default async function ProjectPage({ params }: Props) {
     getPublicCaseStudy(project.id),
   ]);
 
+  const [primaryEvidence, ...moreEvidence] = project.contributionEvidence ?? [];
+
   return (
     <div className="project-detail container mx-auto px-4 py-8">
       {project.publicationStatus === "published" && (
         <JsonLd data={projectWork(project)} />
       )}
       <header className="grid grid-cols-1 md:flex items-center justify-between border-b pb-4">
-        {/* Project Tilte & Slug */}
+        {/* Project title and slug */}
         <div className="flex min-w-0 items-center gap-4">
           <Icon
             icon={typeIcon[project.presentation.type] || "iconoir:repository"}
@@ -93,21 +96,21 @@ export default async function ProjectPage({ params }: Props) {
               {githubStats?.stars !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
                   <Icon icon="mdi:star-outline" aria-hidden="true" />
-                  <span className="sr-only">Stars </span>
+                  <span>Stars </span>
                   {githubStats.stars}
                 </div>
               )}
               {githubStats?.forks !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
                   <Icon icon="mdi:source-fork" aria-hidden="true" />
-                  <span className="sr-only">Forks </span>
+                  <span>Forks </span>
                   {githubStats.forks}
                 </div>
               )}
               {githubStats?.watchers !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
                   <Icon icon="mdi:eye-outline" aria-hidden="true" />
-                  <span className="sr-only">Watchers </span>
+                  <span>Watchers </span>
                   {githubStats.watchers}
                 </div>
               )}
@@ -125,7 +128,7 @@ export default async function ProjectPage({ params }: Props) {
                   <Icon icon="ri:github-line" className="shrink-0" />
                   <span className="min-w-0 [overflow-wrap:anywhere]">
                     {project.repositories?.length === 1
-                      ? "GitHub"
+                      ? `在 GitHub 查看 ${project.title}`
                       : repository.repository}
                   </span>
                   {repository.isPrimary && (
@@ -133,7 +136,7 @@ export default async function ProjectPage({ params }: Props) {
                   )}
                 </Link>
               ))}
-              {githubStats?.license && (
+              {githubStats?.license && githubStats.license.spdx_id !== "NOASSERTION" && (
                 <div className="text-muted-foreground flex min-w-0 max-w-full items-center gap-1">
                   <Link
                     href={
@@ -170,13 +173,46 @@ export default async function ProjectPage({ params }: Props) {
         </div>
       </header>
 
-      {caseStudy && (
-        <p className="mt-6">
-          <Link href={caseStudy.href} className="link underline underline-offset-4">
-            閱讀 {project.title} 開發紀錄
-          </Link>
-        </p>
-      )}
+      <section className="mt-6 max-w-3xl space-y-3 leading-7" aria-label="專案簡介">
+        {project.overview && (
+          <p className="text-muted-foreground text-sm">{project.overview.status}</p>
+        )}
+        <p className="text-lg font-medium">{project.summary}</p>
+        {project.overview && <p>{project.overview.decision}</p>}
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          {caseStudy && (
+            <Link href={caseStudy.href} className="link underline underline-offset-4">
+              閱讀 {project.title} 開發紀錄
+            </Link>
+          )}
+          {project.slug === "personal-website" && getAllPostsMeta().some((post) => post.slug === "first-post") && (
+            <Link href="/blog/first-post" className="link underline underline-offset-4">
+              閱讀本站的 MDX 部落格實作
+            </Link>
+          )}
+          {primaryEvidence && (
+            <a href={primaryEvidence.href} className="link underline underline-offset-4">
+              {primaryEvidence.label}
+            </a>
+          )}
+        </div>
+        {moreEvidence.length > 0 && (
+          <details>
+            <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-offset-2">
+              更多 {project.title} 實作與版本紀錄
+            </summary>
+            <ul className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              {moreEvidence.map(({ href, label }) => (
+                <li key={href}>
+                  <a href={href} className="link inline-block underline underline-offset-4">
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
 
       <div className="mt-8 grid w-full gap-8 md:grid-cols-4">
         <div className="min-w-0 md:col-span-3">
@@ -191,32 +227,6 @@ export default async function ProjectPage({ params }: Props) {
           </div>
         </div>
         <div className="divide-accent mb-auto grid min-w-0 grid-cols-1 divide-y md:col-span-1">
-          <div className="flex flex-col gap-2 py-4">
-            <h2 className="text-lg font-semibold">簡介</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <p>{project.summary}</p>
-            </div>
-          </div>
-
-          {project.contributionEvidence?.length ? (
-            <div className="flex flex-col gap-2 py-4">
-              <h2 className="text-lg font-semibold">相關連結</h2>
-              <div className="mt-2 flex flex-col gap-2">
-                {project.contributionEvidence.map((evidence) => (
-                  <Link
-                    key={`${evidence.label}-${evidence.href}`}
-                    href={evidence.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="link"
-                  >
-                    {evidence.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
           <div className="flex flex-col gap-2 py-4">
             <h2 className="text-lg font-semibold">主題</h2>
             <div className="mt-2 flex flex-wrap gap-2">

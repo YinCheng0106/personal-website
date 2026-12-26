@@ -500,7 +500,10 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
       await checkActions(page, key, "/stars", ["返回首頁"]);
       await checkRelatedLinks(page, key, "/about", [
         "GitHub",
-        "YINLA",
+        "DPIP 的小工具如何更新",
+        "PersonAI 的深蹲誤計案例",
+        "本站的發布與測試流程",
+        "YINLA 的油價通知修正",
         "前往 Exptech Studio",
         "Instagram",
         "Threads",
