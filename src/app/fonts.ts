@@ -22,6 +22,8 @@ export const geistSans = Geist({
 });
 
 export const geistMono = Geist_Mono({
+  // Only the Hero, Roadmap and clock use this face for visible text.
+  preload: false,
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
