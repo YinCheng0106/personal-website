@@ -29,7 +29,8 @@ const metadata = {
   private: false,
   stargazers_count: 0,
   forks_count: 12,
-  watchers_count: 4,
+  watchers_count: 0,
+  subscribers_count: 4,
   owner: { login: hidden },
   permissions: hidden,
   description: hidden,
@@ -209,6 +210,26 @@ describe("public GitHub summaries", () => {
   });
 });
 describe("public GitHub details", () => {
+  test("uses subscriptions for watchers and never falls back to stars", async () => {
+    for (const [subscribers_count, expected] of [
+      [0, 0],
+      [3, 3],
+      [undefined, undefined],
+      [-1, undefined],
+      ["42", undefined],
+    ] as const) {
+      const f = fixture({
+        ...metadata,
+        stargazers_count: 17,
+        watchers_count: 17,
+        subscribers_count,
+      });
+      const data = await details(project, f.fetcher);
+      expect(data?.stars).toBe(17);
+      expect(data?.watchers).toBe(expected);
+    }
+  });
+
   test("projects only display data after checking visibility", async () => {
     const f = fixture();
     const d = await details(project, f.fetcher);
