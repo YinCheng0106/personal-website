@@ -176,7 +176,7 @@ a[data-focus-entrance],
     width: max-content;
     min-width: 100%;
   }
-  /* Keep the sticky header 96px tall and fit seven controls beside YC. */
+  /* Keep the sticky header 96px tall with seven default controls beside YC. */
   .nav-icon {
     @apply grid h-11 w-[34px] place-items-center min-[375px]:w-[38px] min-[414px]:w-11 md:h-8 md:w-6;
   }
@@ -207,3 +207,30 @@ a[data-focus-entrance],
     @apply text-accent-foreground hover:text-foreground transform transition-colors duration-200;
   }
 }
+
+/* Preserve all eight direct controls and the 96px header. Spend the
+   horizontal gutter before changing tap targets on narrow screens. */
+@media (width < 768px) {
+  header[data-photos] {
+    padding-inline: clamp(4px, (100% - 314px) / 2, 10px);
+    column-gap: 4px;
+  }
+  header[data-photos] .nav-icon {
+    width: clamp(34px, (100vw - 62px) / 8, 44px);
+  }
+}
+@media (414px < width < 768px) {
+  header[data-photos] {padding-inline: min(32px, (100% - 394px) / 2);}
+}
+@media (width < 320px) {
+  header[data-photos] {flex-wrap: wrap; padding-block: 4px;}
+  header[data-photos] nav {flex-wrap: wrap; flex-shrink: 1;}
+}
+main:has(.photos-page) {
+  max-width: 1280px;
+  padding-block-start: 8px;
+}
+@media (min-width:768px) {
+  main:has(.photos-page) {padding-block-start: 16px;}
+}
+html:has(.photos-page) {scroll-behavior: auto;}

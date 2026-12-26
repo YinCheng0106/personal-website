@@ -12,7 +12,8 @@ const base = process.env.PROJECT_TEST_BASE_URL ?? "http://127.0.0.1:3000";
 const out = resolve(
   process.env.HEADER_EVIDENCE_DIR ?? "/tmp/header-navigation",
 );
-const widths = [320, 360, 375, 390, 1280];
+const photos = process.env.CHECK_PHOTOS === "1";
+const widths = [320, 360, 375, 390, 414, 768, 1280, 1440];
 const routes = [
   "/",
   "/projects",
@@ -22,6 +23,7 @@ const routes = [
   "/projects/personai-api/case-study",
   "/projects/quotamew/case-study",
   "/blog/first-post",
+  ...(photos ? ["/photos"] : []),
 ];
 const headerSelector = ".sticky.top-0.z-40";
 const results = [];
@@ -90,9 +92,9 @@ async function settle(page) {
     }
     return true;
   }, headerSelector);
-  // Require every expected graphic, including the three mobile destinations.
+  // Require every expected graphic, including every mobile destination.
   const icons = page.locator(`${headerSelector} nav a[aria-label]:visible`);
-  assert.equal(await icons.count(), page.viewportSize().width < 768 ? 6 : 3);
+  assert.equal(await icons.count(), page.viewportSize().width < 768 ? (photos ? 7 : 6) : 3);
   for (const link of await icons.all()) {
     assert(await link.locator("svg").evaluate((svg) => {
       const box = svg.getBBox();
@@ -117,7 +119,7 @@ async function destination(page, path) {
   assert.equal(new URL(page.url()).pathname, path);
   if (path === "/projects")
     await page
-      .getByText("我做的所有專案都在這裡展示", { exact: true })
+      .getByText("選一件作品，看看我負責的部分和實作取捨。", { exact: true })
       .waitFor();
   record("navigation.destination", { path, title: await page.title() });
 }
@@ -224,10 +226,12 @@ async function keyboard(page, route, screenshot) {
   await open(page, route);
   const order = [];
   for (const expected of [
+    "#main-content",
     "/",
     "/projects",
     "/blog",
     "/about",
+    ...(photos ? ["/photos"] : []),
     "https://www.threads.com/@_yincheng_",
     "https://www.instagram.com/_yincheng_",
     "https://github.com/YinCheng0106",
@@ -256,12 +260,12 @@ async function keyboard(page, route, screenshot) {
     order.push(focus);
   }
   for (const [tabs, path] of [
-    [1, "/"],
-    [2, "/projects"],
+    [2, "/"],
+    [3, "/projects"],
   ]) {
     await open(page, route);
     for (let i = 0; i < tabs; i++) await page.keyboard.press("Tab");
-    if (tabs === 2) await page.screenshot({ path: screenshot });
+    if (tabs === 3) await page.screenshot({ path: screenshot });
     await page.keyboard.press("Enter");
     await destination(page, path);
   }
@@ -352,7 +356,7 @@ try {
   });
   const page = await context.newPage();
   observe(page);
-  for (const path of ["/blog", "/about"]) {
+  for (const path of ["/blog", "/about", ...(photos ? ["/photos"] : [])]) {
     currentCase = `additional-link-${path}`;
     await open(page, "/projects/yinla-bot/case-study");
     await page.locator(`${headerSelector} a[href='${path}']:visible`).click();
