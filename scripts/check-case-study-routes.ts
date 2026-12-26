@@ -42,10 +42,18 @@ assert.equal(articleHtml.match(/<h2\b/g)?.length, 9);
 assert.match(html, /<article\b/);
 assert.match(html, /<table\b/);
 assert.match(html, /scope="col"/);
-assert.match(
-  html,
-  /role="region" aria-label="文章表格，可水平捲動" tabindex="0"/,
-);
+function assertTableFallback(body: string) {
+  const wrapper = body.match(/<div\b[^>]*>\s*<table\b/)?.[0];
+  assert.ok(wrapper, "missing table wrapper");
+  for (const attribute of [
+    'role="region"',
+    'aria-label="文章表格，可水平捲動"',
+    'tabindex="0"',
+  ]) {
+    assert.ok(wrapper.includes(" " + attribute), attribute);
+  }
+}
+assertTableFallback(articleHtml);
 for (const text of [
   "我主要負責思考自己需要哪些功能",
   "大部分程式碼其實是由 AI 協助完成的",
@@ -148,10 +156,7 @@ for (const attribute of [
 const dpipBody = dpipHtml.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)![1];
 assert.equal(dpipBody.match(/<h1\b/g)?.length, 1);
 assert.equal(dpipBody.match(/<h2\b/g)?.length, 9);
-assert.match(
-  dpipBody,
-  /role="region" aria-label="文章表格，可水平捲動" tabindex="0"/,
-);
+assertTableFallback(dpipBody);
 assert.match(dpipBody, /scope="col"/);
 for (const id of [576, 579, 580, 582, 607, 608, 629])
   assert.ok(
