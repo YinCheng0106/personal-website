@@ -62,9 +62,9 @@ describe("project detail metadata", () => {
 
     const quotaMew = await metadataFor("quotamew");
     expect(quotaMew.description).toContain("原生 macOS 選單列 App");
-    expect(quotaMew.description).toContain(
-      "Claude Code 整合仍屬實驗性、未驗證",
-    );
+    expect(quotaMew.description).toContain("大部分程式碼由 AI 協助完成");
+    expect(quotaMew.description).not.toContain("Claude Code");
+    expect(personAI.description).toContain("專題已結案");
   });
 
   test("does not call GitHub when local metadata is available", async () => {

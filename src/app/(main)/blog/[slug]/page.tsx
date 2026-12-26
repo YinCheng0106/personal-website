@@ -1,3 +1,4 @@
+import { projects } from "@/lib/projects";
 import { JsonLd } from "@/components/app/jsonLd";
 import { blogPosting } from "@/lib/structured-data";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -236,6 +237,16 @@ export default async function PostPage({ params }: Props) {
             >
               {content}
             </section>
+
+            {post.slug === "first-post" && projects.some((project) => project.slug === "personal-website") && (
+              <aside className="mt-10 border-l-2 pl-4 leading-7" aria-label="本站實作現況">
+                本文保留當時的教學範例。本站現在以發布清單決定哪些文章能被讀取。
+                公開儲存庫裡的草稿仍可被看到，請勿放入私人資料。
+                <Link href="/projects/personal-website" className="link inline-block underline underline-offset-4">
+                  查看本站的文章發布流程
+                </Link>
+              </aside>
+            )}
 
             <PostNav newer={newer} older={older} />
 
