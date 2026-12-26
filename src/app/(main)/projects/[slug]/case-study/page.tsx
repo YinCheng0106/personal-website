@@ -1,3 +1,5 @@
+import { JsonLd } from "@/components/app/jsonLd";
+import { caseStudyArticle } from "@/lib/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -31,6 +33,7 @@ export default async function CaseStudyPage({ params }: Props) {
 
   return (
     <div className="case-study mx-auto w-full max-w-3xl min-w-0 py-4 sm:py-8">
+      <JsonLd data={caseStudyArticle(article)} />
       <Link href={`/projects/${article.project.slug}`} className="link">
         ← 返回 {article.project.title}
       </Link>

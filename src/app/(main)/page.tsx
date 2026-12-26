@@ -1,3 +1,5 @@
+import { JsonLd } from "@/components/app/jsonLd";
+import { website } from "@/lib/structured-data";
 import { pageMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site";
 import { Hero } from "@/components/app/hero";
@@ -16,6 +18,7 @@ export const revalidate = 300;
 export default function Home() {
   return (
     <div>
+      <JsonLd data={website} />
       <Hero />
       <ProjectSection />
     </div>

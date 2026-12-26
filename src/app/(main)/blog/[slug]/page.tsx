@@ -1,3 +1,5 @@
+import { JsonLd } from "@/components/app/jsonLd";
+import { blogPosting } from "@/lib/structured-data";
 import { pageMetadata } from "@/lib/page-metadata";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
@@ -17,7 +19,6 @@ import {
   getPostsBySeries,
   getRelatedPosts,
 } from "@/lib/posts";
-import { serializeJsonLd } from "@/lib/json-ld";
 import { siteConfig } from "@/lib/site";
 import { rehypeBlogHeadings } from "@/lib/rehype-blog-headings";
 
@@ -103,35 +104,10 @@ export default async function PostPage({ params }: Props) {
   const related = getRelatedPosts(slug);
   const seriesPosts = post.series ? getPostsBySeries(post.series) : [];
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: post.title,
-    description: post.description,
-    datePublished: post.date,
-    dateModified: post.updated ?? post.date,
-    author: {
-      "@type": "Person",
-      name: siteConfig.author,
-      url: siteConfig.url,
-    },
-    image: `${siteConfig.url}/blog/${slug}/og`,
-    url: `${siteConfig.url}/blog/${slug}`,
-    keywords: post.tags.join(", "),
-    articleSection: post.category,
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": `${siteConfig.url}/blog/${slug}`,
-    },
-  };
-
   return (
     <>
       <ReadingProgress />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-      />
+      <JsonLd data={blogPosting(post)} />
       <div className="blog-page mx-auto w-full max-w-7xl px-4 py-16 md:px-6">
         <div className="flex justify-center gap-12">
           <article className="w-full max-w-4xl min-w-0">
