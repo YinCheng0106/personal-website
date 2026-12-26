@@ -13,6 +13,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import {
+  collectionLimit,
   deliveryOrigin,
   details,
   digest,
@@ -32,7 +33,7 @@ const source = z.strictObject({
 });
 const batch = z.strictObject({
   kind: z.enum(["collection", "example"]),
-  items: z.array(source).min(1).max(24),
+  items: z.array(source).min(1).max(collectionLimit),
 });
 const channels = "website+cdn+index";
 const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
@@ -95,9 +96,9 @@ export async function start(
   const dir = outside(folder);
   check(
     names.length > 0 &&
-      names.length <= 24 &&
+      names.length <= collectionLimit &&
       new Set(names).size === names.length,
-    "Select 1–24 distinct files",
+    `Select 1–${collectionLimit} distinct files`,
   );
   create(dir);
   const items: z.infer<typeof source>[] = [];
