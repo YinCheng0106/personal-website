@@ -146,7 +146,7 @@ assert.ok(
   ),
 );
 const description =
-  "ExpTechTW 團隊開發的臺灣防災資訊 App，整合地震、天氣與災害示警；我參與 iOS 天氣小工具的實作與整合。 其實一開始，DPIP 團隊並沒有特別規劃要開發 iOS 天氣 Widget。";
+  "ExpTechTW 的臺灣防災資訊 App。我參與 iOS 天氣小工具、地震速報即時動態與地震報告分享。 其實一開始，DPIP 團隊並沒有特別規劃要開發 iOS 天氣 Widget。";
 for (const attribute of [
   'name="description"',
   'property="og:description"',
@@ -172,6 +172,8 @@ const personaiTitle = "PersonAI｜從人體關鍵點到運動計次，開發 AI 
 const personaiCanonical = `https://yincheng.app${personaiPath}`;
 const personaiHtml = await get(personaiPath, 200);
 await assertCompleteArticle("personai-api", personaiHtml);
+assert.match(personaiHtml, /畢業專題已完成，公開服務與維護已停止/);
+assert.match(personaiHtml, /下文保留開發當時的規劃/);
 assert.ok(personaiHtml.includes(`<title>${personaiTitle} | YinCheng</title>`));
 assert.ok(personaiHtml.includes(`rel="canonical" href="${personaiCanonical}"`));
 assert.ok(
@@ -192,7 +194,7 @@ for (const attribute of ['property="og:image"', 'name="twitter:image"'])
     ),
   );
 const personaiDescription =
-  "大學畢業專題學生團隊共同開發的 AI 健身教練，結合 Next.js 網頁前端與 FastAPI 後端，提供姿勢分析、動作計數與運動紀錄。 其實當初在決定畢業專題題目的時候，我們也考慮到這幾年 AI 技術的發展趨勢。";
+  "我帶領畢業專題小組，整合網頁前端與 FastAPI 後端，讓使用者用相機計次並回顧運動紀錄。專題已結案。 其實當初在決定畢業專題題目的時候，我們也考慮到這幾年 AI 技術的發展趨勢。";
 for (const attribute of [
   'name="description"',
   'property="og:description"',
@@ -250,7 +252,7 @@ for (const attribute of ['property="og:image"', 'name="twitter:image"'])
     ),
   );
 const yinlaDescription =
-  "YINLA-TEAM 的 Discord 資訊服務，透過 Bot 提供臺灣天氣、地震、交通與棒球資訊，並有獨立產品網站；公開 README 記載 YinCheng 為 Bot 建立與維護者。 如果要說 YINLA 是怎麼誕生的，其實一開始真的沒有想那麼多。";
+  "我開發了 YINLA Discord Bot，讓社群查天氣、看球賽資訊、訂閱油價通知。另有獨立產品網站。 如果要說 YINLA 是怎麼誕生的，其實一開始真的沒有想那麼多。";
 for (const attribute of [
   'name="description"',
   'property="og:description"',
