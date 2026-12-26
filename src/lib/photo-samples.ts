@@ -24,6 +24,7 @@ export function samples(): GalleryPhoto[] {
       width,
       height,
       alt,
+      caption: alt,
       sources: dimensions(width, height).map(({ width }) => ({
         width,
         url: `/photos/sample/${name}-${width}.webp`,
