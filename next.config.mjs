@@ -1,4 +1,5 @@
 import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
+import { sampleMode } from "./src/lib/photo-mode.mjs";
 import { readArticles } from "./src/lib/article-inventory.mjs";
 import { articleManifest } from "./src/lib/article-manifest.mjs";
 
@@ -118,6 +119,11 @@ export default function config(phase) {
   const manifest = articleManifest(readArticles());
   return {
     ...nextConfig,
-    compiler: { defineServer: { __PUBLISHED_ARTICLES__: manifest } },
+    compiler: {
+      defineServer: {
+        __PUBLISHED_ARTICLES__: manifest,
+        __PHOTO_MODE__: sampleMode(process.env),
+      },
+    },
   };
 }
