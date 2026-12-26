@@ -20,7 +20,7 @@ export async function GET(
   }
 
   const titleSize =
-    post.title.length > 18 ? 60 : post.title.length > 12 ? 76 : 92;
+    post.title.length > 18 ? 60 : post.title.length > 12 ? 70 : 92;
 
   const imageResponse = await getOgImageResponse();
   return imageResponse(
