@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
-import Fuse from "fuse.js";
+import Fuse from "fuse.js/basic";
 import { Icon } from "@iconify-icon/react";
 
 import { BlobCard } from "@/components/app/blogCard";

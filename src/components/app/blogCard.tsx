@@ -91,7 +91,10 @@ export function BlobCard({ post, heading: Heading = "h2" }: Props) {
                   variant="secondary"
                   className="relative z-10 min-h-6 min-w-9 hover:underline"
                 >
-                  <Link href={`/blog/tag/${encodeURIComponent(tag)}`}>
+                  <Link
+                    href={`/blog/tag/${encodeURIComponent(tag)}`}
+                    prefetch={false}
+                  >
                     {tag}
                   </Link>
                 </Badge>
