@@ -43,6 +43,7 @@ test("gives each public project a distinct local illustration and concise captio
     expect(src).toStartWith("data:image/svg+xml;base64,");
     expect(shortDescription(caption, 17)).toBe(caption);
   }
+  expect(projectArt("dpip")?.category).toBe("團隊協作");
   expect(projectArt("__proto__")).toBeUndefined();
   expect(projectArt("unlisted-example")).toBeUndefined();
 });

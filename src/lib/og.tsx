@@ -252,7 +252,7 @@ export function OgFrameProject({
       title={title}
       description={art?.caption ?? description}
       category={art?.category ?? "作品集"}
-      detail={art?.detail ?? "開源協作與個人作品"}
+      detail={art?.detail ?? "團隊協作與個人作品"}
       art={art}
     />
   );

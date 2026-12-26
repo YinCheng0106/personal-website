@@ -7,7 +7,7 @@ import { ProjectBlock } from "@/components/app/projectBlock";
 export const metadata = pageMetadata({
   path: "/projects",
   title: "專案",
-  description: "YinCheng 的作品集，收錄行動應用、開源協作、畢業專題和開發工具的設計取捨與程式碼。",
+  description: "YinCheng 的作品集，收錄行動應用、網站、畢業專題和開發工具的設計取捨與程式碼。",
   image: "/projects/og",
   imageAlt: "YinCheng 專案",
 });
