@@ -142,7 +142,7 @@ export function AboutContent() {
                 </CardHeader>
                 <CardContent>
                   <p className={`text-muted-foreground text-lg`}>
-                    在工具開發方面，為了解決其他開發項目的問題，所以開發了一個iso-cuntries-utils，解決了國家代碼的問題。
+                    在工具開發方面，為了解決其他開發項目的問題，所以開發了一個iso-countries-utils，解決了國家代碼的問題。
                     還有開發VSCode Extension，ErrTracker，可以追蹤當日的所有程式錯誤並且記錄
                   </p>
                 </CardContent>

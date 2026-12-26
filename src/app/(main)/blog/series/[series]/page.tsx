@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -19,32 +20,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { series } = await params;
   const name = decodeURIComponent(series);
 
-  return {
+  return pageMetadata({
+    path: `/blog/series/${encodeURIComponent(name)}`,
     title: `系列：${name}`,
     description: `「${name}」系列的所有文章`,
-    openGraph: {
-      title: `系列：${name}`,
-      description: `「${name}」系列的所有文章`,
-      url: `https://yincheng.app/blog/series/${series}`,
-      siteName: "YinCheng 部落格",
-      images: [
-        {
-          url: "https://yincheng.app/blog/og",
-          width: 1200,
-          height: 630,
-          alt: `系列：${name}`,
-        },
-      ],
-      locale: "zh_TW",
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `系列：${name}`,
-      description: `「${name}」系列的所有文章`,
-      images: ["https://yincheng.app/blog/og"],
-    },
-  };
+    image: "/blog/og",
+    imageAlt: "YinCheng 部落格",
+  });
 }
 
 export default async function SeriesPage({ params }: Props) {

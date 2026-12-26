@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -19,32 +20,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
   const name = decodeURIComponent(category);
 
-  return {
+  return pageMetadata({
+    path: `/blog/category/${encodeURIComponent(name)}`,
     title: `分類：${name}`,
     description: `所有「${name}」分類的文章`,
-    openGraph: {
-      title: `分類：${name}`,
-      description: `所有「${name}」分類的文章`,
-      url: `https://yincheng.app/blog/category/${category}`,
-      siteName: "YinCheng 部落格",
-      images: [
-        {
-          url: "https://yincheng.app/blog/og",
-          width: 1200,
-          height: 630,
-          alt: `分類：${name}`,
-        },
-      ],
-      locale: "zh_TW",
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `分類：${name}`,
-      description: `所有「${name}」分類的文章`,
-      images: ["https://yincheng.app/blog/og"],
-    },
-  };
+    image: "/blog/og",
+    imageAlt: "YinCheng 部落格",
+  });
 }
 
 export default async function CategoryPage({ params }: Props) {

@@ -2,7 +2,7 @@ export const siteConfig = {
   name: "YinCheng",
   url: "https://yincheng.app",
   title: "YinCheng",
-  description: "Personal website of YinCheng",
+  description: "YinCheng 的個人網站，收錄參與開發的專案、技術文章與聯絡方式。",
   author: "YinCheng",
   locale: "zh_TW",
   blog: {

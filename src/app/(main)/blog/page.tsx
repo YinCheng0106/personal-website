@@ -1,36 +1,17 @@
-import { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 
 import { getAllPostsMeta } from "@/lib/posts";
 import { SectionTitle } from "@/components/app/sectionTitle";
 import { BlogList } from "@/components/app/blogList";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/blog",
   title: "部落格",
   description: "閱讀我最新的文章與分享",
-  openGraph: {
-    title: "部落格",
-    description: "閱讀我最新的文章與分享",
-    url: "https://yincheng.app/blog",
-    siteName: "YinCheng 部落格",
-    images: [
-      {
-        url: "https://yincheng.app/blog/og",
-        width: 1200,
-        height: 630,
-        alt: "YinCheng 部落格",
-      },
-    ],
-    locale: "zh_TW",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "部落格",
-    description: "閱讀我最新的文章與分享",
-    images: ["https://yincheng.app/blog/og"],
-  },
-};
+  image: "/blog/og",
+  imageAlt: "YinCheng 部落格",
+});
 
 export default function BlogPage() {
   const posts = getAllPostsMeta();

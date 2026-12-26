@@ -1,35 +1,16 @@
-import { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { projects } from "@/lib/projects";
 
 import { SectionTitle } from "@/components/app/sectionTitle";
 import { ProjectBlock } from "@/components/app/projectBlock";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/projects",
   title: "專案",
   description: "瀏覽我所參與或開發的專案",
-  openGraph: {
-    title: "專案",
-    description: "瀏覽我所參與或開發的專案",
-    url: "https://yincheng.app/projects",
-    siteName: "YinCheng 專案",
-    images: [
-      {
-        url: "https://yincheng.app/projects/og",
-        width: 1200,
-        height: 630,
-        alt: "YinCheng 專案",
-      },
-    ],
-    locale: "zh_TW",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "專案",
-    description: "瀏覽我所參與或開發的專案",
-    images: ["https://yincheng.app/projects/og"],
-  },
-};
+  image: "/projects/og",
+  imageAlt: "YinCheng 專案",
+});
 
 export default function ProjectsPage() {
   return (
