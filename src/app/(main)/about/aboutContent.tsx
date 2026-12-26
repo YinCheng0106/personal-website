@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "motion/react";
+import * as motion from "motion/react-m";
 import { Github, Instagram, Linkedin } from "lucide-react";
 import { ThreadsIcon, XIcon } from "@/components/app/socialIcons";
 import { notoSerifTC } from "@/app/fonts";

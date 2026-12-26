@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { motion } from "motion/react";
+import * as motion from "motion/react-m";
 import { notoSerifTC } from "@/app/fonts";
 
 import CircularText from "@/components/ui/circularText";

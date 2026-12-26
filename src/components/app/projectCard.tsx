@@ -11,7 +11,8 @@ import {
 import { CodeBadge } from "@/components/app/codeBadge";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify-icon/react";
-import { motion, useReducedMotion } from "motion/react"
+import * as motion from "motion/react-m";
+import { useReducedMotion } from "motion/react";
 import type { ProjectV2 } from "@/lib/project-v2";
 import type { GitHubSummary } from "@/lib/github-types";
 

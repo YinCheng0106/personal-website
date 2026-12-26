@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { motion, useReducedMotion } from "motion/react";
+import * as motion from "motion/react-m";
+import { useReducedMotion } from "motion/react";
 import { Icon } from "@iconify-icon/react";
 
 import {

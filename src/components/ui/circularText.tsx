@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useSyncExternalStore } from "react";
+import * as motion from "motion/react-m";
 import {
-  motion,
   useAnimation,
   useMotionValue,
   MotionValue,
