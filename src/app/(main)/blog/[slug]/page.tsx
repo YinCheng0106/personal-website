@@ -200,6 +200,7 @@ export default async function PostPage({ params }: Props) {
                   >
                     <Link
                       href={`/blog/category/${encodeURIComponent(post.category)}`}
+                      prefetch={false}
                     >
                       {post.category}
                     </Link>
@@ -211,7 +212,10 @@ export default async function PostPage({ params }: Props) {
                       variant="secondary"
                       className="min-h-6 min-w-9 hover:underline"
                     >
-                      <Link href={`/blog/tag/${encodeURIComponent(tag)}`}>
+                      <Link
+                        href={`/blog/tag/${encodeURIComponent(tag)}`}
+                        prefetch={false}
+                      >
                         {tag}
                       </Link>
                     </Badge>
