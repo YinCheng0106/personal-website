@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import {
+  collectionLimit,
   deliveryOrigin,
   dimensions,
+  objectKey,
   parsePhotoRecords,
   publishedPhotos,
   rights,
@@ -74,6 +76,10 @@ test("rejects private, incomplete and inconsistent input", () => {
     { cameraSerial: "1" },
     { caption: "2020-12-12" },
     { alt: "/Users/test" },
+    { caption: "~/Pictures/private.jpg" },
+    { caption: "../private/photo.jpg" },
+    { caption: "照片：/Users/demo/image.jpg" },
+    { caption: "Pictures/private.jpg" },
     { camera: "Serial 1234" },
     { location: "25.01234, 121.4623" },
     { exposure: "13:34:41" },
@@ -84,6 +90,32 @@ test("rejects private, incomplete and inconsistent input", () => {
   ]) {
     expect(() =>
       parsePhotoRecords({ ...valid, photos: [{ ...record, ...patch }] }),
+    ).toThrow();
+  }
+});
+
+test("bounds the first edition and derives keys from validated parts only", () => {
+  const photos = Array.from({ length: collectionLimit + 1 }, (_, i) => ({
+    ...record,
+    id: i.toString(16).padStart(32, "0"),
+    exposure: "1/250 s · f/4 · ISO 100",
+  }));
+  for (const n of [1, 12, collectionLimit]) {
+    expect(
+      publishedPhotos({ ...valid, photos: photos.slice(0, n) }),
+    ).toHaveLength(n);
+  }
+  expect(() => publishedPhotos({ ...valid, photos })).toThrow();
+  const v = record.variants[0];
+  expect(() => objectKey("../" + record.id, v)).toThrow();
+  expect(() =>
+    objectKey(record.id, { ...v, sha256: v.sha256 + "?v=1" }),
+  ).toThrow();
+  expect(() => objectKey(record.id, { ...v, width: 480.5 })).toThrow();
+  for (const type of ["image/jpeg", "image/svg+xml"]) {
+    const variants = record.variants.map((item) => ({ ...item, type }));
+    expect(() =>
+      publishedPhotos({ ...valid, photos: [{ ...record, variants }] }),
     ).toThrow();
   }
 });

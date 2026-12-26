@@ -3,9 +3,13 @@ import { z } from "zod";
 export const deliveryOrigin = "https://photos.yincheng.app";
 export const rights = "© YinCheng · All Rights Reserved";
 export const longEdges = [480, 960, 1600, 2400] as const;
+// Editorial limit for the first edition. Review payload sizes before raising it.
+export const collectionLimit = 24;
 
 const pixels = z.int().min(1).max(2400);
 const year = z.int().min(1800).max(new Date().getFullYear());
+const filePath =
+  /(?:^|[\s:：(~]|\.{1,2})\/|\/(?:Users|home|Volumes|private|var|tmp)\/|\/[^/]*\.(?:jpe?g|png|heic|dng|webp)\b/iu;
 // A second line of defense against pasted metadata. Human review is still
 // required for context, visible content and identifiers in natural language.
 const text = z
@@ -15,7 +19,8 @@ const text = z
   .max(240)
   .refine(
     (value) =>
-      !/[<>\\]|\p{Cc}|(?:https?:|file:|^|\s)\/|\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}|\d{1,2}:\d\d|\d{1,3}\.\d{3,}|[°′″]|serial|序號|gps|exif|DSC_|IMG_|\d{7}/iu.test(
+      !filePath.test(value) &&
+      !/[<>\\]|\p{Cc}|\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}|\d{1,2}:\d\d|\d{1,3}\.\d{3,}|[°′″]|serial|序號|gps|exif|DSC_|IMG_|\d{7}/iu.test(
         value,
       ),
   );
@@ -77,7 +82,7 @@ export const photoManifestSchema = z
     kind: z.enum(["collection", "example"]),
     copyright: z.literal(rights),
     origin: z.literal(deliveryOrigin),
-    photos: z.array(photoRecordSchema).max(24),
+    photos: z.array(photoRecordSchema).max(collectionLimit),
   })
   .refine(
     ({ photos }) => new Set(photos.map((p) => p.id)).size === photos.length,
