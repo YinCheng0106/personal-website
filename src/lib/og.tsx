@@ -1,3 +1,5 @@
+import { projectArt } from "./og-art";
+import { fitTitle, shortDescription } from "./og-text";
 import { readFile } from "fs/promises";
 import { join } from "path";
 import { createImageResponse } from "takumi-js/response";
@@ -19,7 +21,7 @@ export const OG_SIZE = { width: 1200, height: 630 } as const;
 
 const BG = "#0E0E0E";
 const FG = "#FAFAFA";
-const MUTED = "rgba(250, 250, 250, 0.55)";
+const MUTED = "#DADCE0";
 const FAINT = "rgba(250, 250, 250, 0.10)";
 
 const baseLayer = {
@@ -46,7 +48,7 @@ export function OgFrameHome() {
       <div
         style={{
           display: "flex",
-          fontSize: 220,
+          fontSize: 200,
           fontWeight: 700,
           letterSpacing: "-0.02em",
           lineHeight: 1,
@@ -61,13 +63,12 @@ export function OgFrameHome() {
           alignItems: "center",
           gap: 18,
           color: MUTED,
-          fontSize: 28,
-          letterSpacing: "0.32em",
-          textTransform: "uppercase",
+          fontSize: 36,
+          letterSpacing: "0.03em",
         }}
       >
         <span style={{ width: 48, height: 1, backgroundColor: MUTED }} />
-        <span>Personal Website</span>
+        <span>Software Engineering · Product Development</span>
         <span style={{ width: 48, height: 1, backgroundColor: MUTED }} />
       </div>
     </div>
@@ -101,14 +102,13 @@ export function OgFrameAbout({ avatarSrc }: AboutFrameProps) {
         <div
           style={{
             display: "flex",
-            fontSize: 22,
+            fontSize: 38,
             color: MUTED,
-            letterSpacing: "0.32em",
-            textTransform: "uppercase",
+            letterSpacing: "0.03em",
             marginBottom: 24,
           }}
         >
-          About Me
+          YinCheng
         </div>
         <div
           style={{
@@ -130,30 +130,7 @@ export function OgFrameAbout({ avatarSrc }: AboutFrameProps) {
             maxWidth: 540,
           }}
         >
-          認識 YinCheng，了解我的技能、作品與聯絡方式。
-        </div>
-        <div
-          style={{
-            display: "flex",
-            marginTop: 48,
-            gap: 14,
-          }}
-        >
-          {["GitHub", "LinkedIn", "Instagram", "Threads", "X"].map((tag) => (
-            <div
-              key={tag}
-              style={{
-                display: "flex",
-                padding: "10px 20px",
-                borderRadius: 9999,
-                border: `1px solid ${FAINT}`,
-                fontSize: 22,
-                color: FG,
-              }}
-            >
-              {tag}
-            </div>
-          ))}
+          從網頁前端到 iOS 原生開發
         </div>
       </div>
       <div
@@ -179,325 +156,130 @@ export function OgFrameAbout({ avatarSrc }: AboutFrameProps) {
   );
 }
 
-type BlogFrameProps = {
+type CoverProps = {
   title: string;
-  description?: string;
-  date?: string;
-  readingTime?: string;
-  url: string;
-  titleSize?: number;
+  description: string;
+  category: string;
+  detail: string;
+  art?: ReturnType<typeof projectArt>;
 };
+
+function Cover({ title, description, category, detail, art }: CoverProps) {
+  const { size, lines } = fitTitle(title, art ? 744 : 1040, 132);
+  const color = art?.color ?? "#DDD9CF";
+  const shade = art?.shade ?? "#2A2927";
+  return (
+    <div
+      style={{
+        ...baseLayer,
+        flexDirection: "column",
+        padding: "52px 68px",
+        backgroundImage: `radial-gradient(circle at 84% 50%, ${shade}, transparent 44%)`,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          fontSize: 36,
+          fontWeight: 700,
+        }}
+      >
+        YinCheng<span style={{ fontSize: 30, color }}>{category}</span>
+      </div>
+      <div
+        style={{
+          display: "flex",
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              fontSize: size,
+              lineHeight: 1.22,
+              fontWeight: 700,
+            }}
+          >
+            {lines.map((line, index) => (
+              <div key={index} style={{ whiteSpace: "nowrap" }}>
+                {line}
+              </div>
+            ))}
+          </div>
+          <div style={{ fontSize: 39, color: MUTED, lineHeight: 1.4 }}>
+            {shortDescription(description, art ? 17 : 24)}
+          </div>
+        </div>
+        {art && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={art.src} alt="" width={280} height={280} />
+        )}
+      </div>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          fontSize: 30,
+          borderTop: "2px solid #656565",
+          paddingTop: 24,
+          color: MUTED,
+        }}
+      >
+        yincheng.app<span style={{ color }}>{detail}</span>
+      </div>
+    </div>
+  );
+}
+
+export function OgFrameProject({
+  title,
+  slug,
+  description,
+}: {
+  title: string;
+  slug?: string;
+  description: string;
+}) {
+  const art = slug ? projectArt(slug) : undefined;
+  return (
+    <Cover
+      title={title}
+      description={art?.caption ?? description}
+      category={art?.category ?? "作品集"}
+      detail={art?.detail ?? "開源協作與個人作品"}
+      art={art}
+    />
+  );
+}
 
 export function OgFrameBlog({
   title,
   description,
   date,
   readingTime,
-  url,
-  titleSize = 88,
-}: BlogFrameProps) {
-  return (
-    <div
-      style={{
-        ...baseLayer,
-        flexDirection: "column",
-        padding: 72,
-        backgroundImage:
-          "radial-gradient(circle at 0% 0%, rgba(255,255,255,0.06), transparent 55%)",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          width: "100%",
-          paddingBottom: 24,
-          borderBottom: `1px solid ${FAINT}`,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 16,
-            fontSize: 26,
-            letterSpacing: "0.32em",
-            textTransform: "uppercase",
-            color: MUTED,
-          }}
-        >
-          <span style={{ width: 6, height: 30, backgroundColor: FG }} />
-          <span style={{ color: FG, fontWeight: 700 }}>YinCheng</span>
-          <span>·</span>
-          <span>Journal</span>
-        </div>
-        {date ? (
-          <div style={{ display: "flex", fontSize: 24, color: MUTED }}>
-            {date}
-          </div>
-        ) : null}
-      </div>
-
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            fontSize: titleSize,
-            fontWeight: 700,
-            lineHeight: 1.2,
-            maxWidth: "94%",
-          }}
-        >
-          {title}
-        </div>
-        {description ? (
-          <div
-            style={{
-              display: "flex",
-              marginTop: 28,
-              fontSize: 30,
-              fontWeight: 400,
-              color: MUTED,
-              lineHeight: 1.5,
-              maxWidth: "88%",
-            }}
-          >
-            {description}
-          </div>
-        ) : null}
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          paddingTop: 24,
-          borderTop: `1px solid ${FAINT}`,
-        }}
-      >
-        <div style={{ display: "flex", fontSize: 22, color: MUTED }}>{url}</div>
-        {readingTime ? (
-          <div
-            style={{
-              display: "flex",
-              fontSize: 22,
-              color: FG,
-              padding: "8px 18px",
-              borderRadius: 9999,
-              border: `1px solid ${FAINT}`,
-            }}
-          >
-            閱讀時間 · {readingTime}
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-type ProjectFrameProps = {
+}: {
   title: string;
-  description?: string;
-  type?: string;
-  language?: string;
-  url: string;
-  titleSize?: number;
-};
-
-const FG_MONO = '"Geist Mono", ui-monospace, monospace';
-
-export function OgFrameProject({
-  title,
-  description,
-  type,
-  language,
-  url,
-  titleSize = 96,
-}: ProjectFrameProps) {
+  description: string;
+  date?: string;
+  readingTime?: string;
+}) {
   return (
-    <div
-      style={{
-        ...baseLayer,
-        flexDirection: "column",
-        padding: 72,
-        backgroundImage:
-          "linear-gradient(135deg, rgba(255,255,255,0.04) 0%, transparent 50%)",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          width: "100%",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            fontSize: 24,
-            color: MUTED,
-            fontFamily: FG_MONO,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-            }}
-          >
-            <span
-              style={{
-                width: 10,
-                height: 10,
-                borderRadius: 9999,
-                backgroundColor: "#ff5f56",
-              }}
-            />
-            <span
-              style={{
-                width: 10,
-                height: 10,
-                borderRadius: 9999,
-                backgroundColor: "#ffbd2e",
-              }}
-            />
-            <span
-              style={{
-                width: 10,
-                height: 10,
-                borderRadius: 9999,
-                backgroundColor: "#27c93f",
-              }}
-            />
-          </div>
-          <span style={{ marginLeft: 8 }}>~/projects</span>
-        </div>
-        <div
-          style={{
-            display: "flex",
-            fontSize: 22,
-            color: MUTED,
-            fontFamily: FG_MONO,
-          }}
-        >
-          YinCheng
-        </div>
-      </div>
-
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          marginTop: 24,
-          marginBottom: 24,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            marginBottom: 20,
-          }}
-        >
-          {type ? (
-            <div
-              style={{
-                display: "flex",
-                padding: "8px 18px",
-                borderRadius: 8,
-                backgroundColor: FAINT,
-                color: FG,
-                fontSize: 22,
-                fontFamily: FG_MONO,
-                textTransform: "uppercase",
-                letterSpacing: "0.12em",
-              }}
-            >
-              {type}
-            </div>
-          ) : null}
-          {language ? (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                color: MUTED,
-                fontSize: 22,
-                fontFamily: FG_MONO,
-              }}
-            >
-              <span
-                style={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: 9999,
-                  backgroundColor: "#60a5fa",
-                }}
-              />
-              <span>{language}</span>
-            </div>
-          ) : null}
-        </div>
-        <div
-          style={{
-            display: "flex",
-            fontSize: titleSize,
-            fontWeight: 700,
-            lineHeight: 1.15,
-            maxWidth: "94%",
-          }}
-        >
-          {title}
-        </div>
-        {description ? (
-          <div
-            style={{
-              display: "flex",
-              marginTop: 24,
-              fontSize: 28,
-              color: MUTED,
-              lineHeight: 1.5,
-              maxWidth: "88%",
-            }}
-          >
-            {description}
-          </div>
-        ) : null}
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          paddingTop: 20,
-          borderTop: `1px solid ${FAINT}`,
-          fontFamily: FG_MONO,
-          fontSize: 22,
-          color: MUTED,
-        }}
-      >
-        <span style={{ color: "#27c93f" }}>$</span>
-        <span>open https://{url}</span>
-      </div>
-    </div>
+    <Cover
+      title={title}
+      description={description}
+      category="技術筆記"
+      detail={
+        date
+          ? [date, readingTime].filter(Boolean).join(" · ")
+          : "軟體開發與設計"
+      }
+    />
   );
 }
 

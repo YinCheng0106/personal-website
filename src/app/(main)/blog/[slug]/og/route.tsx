@@ -19,18 +19,21 @@ export async function GET(
     return new Response("Not Found", { status: 404 });
   }
 
-  const titleSize =
-    post.title.length > 18 ? 60 : post.title.length > 12 ? 70 : 92;
-
   const imageResponse = await getOgImageResponse();
   return imageResponse(
     <OgFrameBlog
-      url={`yincheng.app/blog/${slug}`}
-      title={post.title}
-      description={post.description}
+      title={
+        post.slug === "first-post"
+          ? post.title.replace(" MDX ", "\nMDX ")
+          : post.title
+      }
+      description={
+        post.slug === "first-post"
+          ? "用 Next.js 讀取文章、驗證欄位與產生目錄"
+          : post.description
+      }
       date={post.formatDate}
       readingTime={post.readingTime}
-      titleSize={titleSize}
     />,
   );
 }
