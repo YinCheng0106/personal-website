@@ -6,6 +6,7 @@ import {
   getAllSeries,
   getAllTags,
 } from "@/lib/posts";
+import { discoverable } from "@/lib/photo-collection";
 import { siteConfig } from "@/lib/site";
 import { projects } from "@/lib/projects";
 import { getPublicCaseStudies } from "@/lib/case-studies";
@@ -21,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/blog/tag",
     "/projects",
     "/about",
+    ...(discoverable ? ["/photos"] : []),
     "/link",
   ].map((route) => ({
     url: `${base}${route}`,

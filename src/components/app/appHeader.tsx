@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { playfairDisplay, notoSerifTC } from "@/app/fonts";
 import { usePathname } from "next/navigation";
-import { BookMarked, Github, Info, Instagram, Newspaper } from "lucide-react";
+import {
+  BookMarked,
+  Camera,
+  Github,
+  Info,
+  Instagram,
+  Newspaper,
+} from "lucide-react";
 import { ThreadsIcon } from "./socialIcons";
 
 import { ModeToggle } from "@/components/app/themeSwitch";
@@ -13,13 +20,16 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-const navItems = [
+const destinations = [
   { label: "專案", href: "/projects", icon: BookMarked },
   { label: "部落格", href: "/blog", icon: Newspaper },
   { label: "關於我", href: "/about", icon: Info },
 ];
 
-export default function AppHeader() {
+export default function AppHeader({ showPhotos }: { showPhotos: boolean }) {
+  const navItems = showPhotos
+    ? [...destinations, { label: "攝影", href: "/photos", icon: Camera }]
+    : destinations;
   const pathname = usePathname();
   function current(href: string) {
     if (pathname === href) return "page";
@@ -28,6 +38,7 @@ export default function AppHeader() {
 
   return (
     <header
+      data-photos={showPhotos || undefined}
       className={`bg-background/95 [&_a]:outline-primary sticky top-0 z-40 flex items-center justify-between gap-2 px-4 py-[26px] backdrop-blur-sm select-none min-[375px]:px-8 md:py-8 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2`}
     >
       <Link
@@ -56,6 +67,7 @@ export default function AppHeader() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={item.href === "/photos" ? false : undefined}
               aria-current={current(item.href)}
               className={`${notoSerifTC.className} link text-lg font-bold underline-offset-4 [&[aria-current]]:underline`}
             >
@@ -68,6 +80,7 @@ export default function AppHeader() {
             <TooltipTrigger asChild>
               <Link
                 href={href}
+                prefetch={href === "/photos" ? false : undefined}
                 aria-label={label}
                 aria-current={current(href)}
                 className="link nav-icon relative md:hidden"

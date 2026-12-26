@@ -1,3 +1,4 @@
+import { showPhotos } from "@/lib/photo-collection";
 import { MotionFeatures } from "@/components/app/motion-features";
 import AppHeader from "@/components/app/appHeader";
 import AppFooter from "@/components/app/appFooter";
@@ -15,7 +16,7 @@ export default function MainLayout({
       >
         跳至主要內容
       </a>
-      <AppHeader />
+      <AppHeader showPhotos={showPhotos} />
       <main
         id="main-content"
         tabIndex={-1}

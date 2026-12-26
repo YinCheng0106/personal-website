@@ -18,31 +18,20 @@ to the absolute path of its package directory. Keep evidence outside the repo.
 Use a fresh evidence directory for each run. No header mocks, forced clicks,
 request interception, or programmatic location changes replace user actions.
 
-The representative project detail is `/projects/personal-website`. Additional
-fully rendered detail-page probes found existing metadata/README-content overflow
-on other details (DPIP, QuotaMew, YINLA, ISO Countries Utils). Their header boxes
-still fit 320px; these content defects are recorded separately and are outside
-this header patch. The viewport-overflow assertion is not relaxed for the eight
-routes in the required matrix.
+Keep the default matrix when Photos is closed. Set `CHECK_PHOTOS=1` for a
+sample build or a site with an approved collection. This adds the gallery
+route and its fourth primary destination. With Photos enabled the eight
+widths (320, 360, 375, 390, 414, 768, 1280, 1440) and two themes cover 144
+pointer cases and 18 additional 320px touch cases.
 
-Coverage: eight routes × five widths (320, 360, 375, 390, 1280) × light/dark =
-80 pointer cases, plus 16 touchscreen cases at 320px. Each pointer case checks
-actual loaded icon graphics, link names, nine hit-test points per target,
-non-overlapping interactive rectangles, minimum 24px target dimensions,
-viewport overflow, and normal brand/Projects clicks. At 320px, all eight routes
-also check the entire header tab order, visible link focus, and Enter navigation
-to both destinations. Touch cases tap both actual links. The remaining two
-internal header destinations, Blog and About, also receive normal clicks.
-
-All tested routes share this header. Below 768px it presents Projects, Blog,
-and About as labeled icon links; desktop presents those three links as text.
-Threads, Instagram, GitHub, and the theme control remain visible at every width.
-The brand is YC on mobile and YinCheng on desktop. The 375px breakpoint is
-content-driven: 31px brand + 8px separation + 272px controls + 64px padding
-needs about 375px. Below it, 32px total padding and 8px control gaps fit 320px. Existing brand H1 markup is
-preserved. The existing theme trigger is a div without a button role and has tabIndex=-1;
-it is skipped in keyboard order. This separate pre-existing accessibility defect
-is recorded in geometry and is not changed by the navigation-layout hotfix.
+The test preserves all previous destinations, checks the skip link first,
+then the brand, internal and social links. It requires real header SVGs,
+named targets, nine unobstructed hit points, non-overlapping rectangles,
+24px minimum dimensions, no page overflow, keyboard outlines, Enter, and
+normal clicks and taps. The mobile header uses YC and eight adjacent
+controls; narrower outer gutters keep the theme button directly accessible.
+The Blog search field remains in the Blog. See [Photos](../docs/photos.md)
+for the separate three-engine keyboard and theme suite.
 
 `events.jsonl` retains console messages, page errors, requests, responses,
 request failures, geometry, and navigation boundaries without suppressing logs.
@@ -52,6 +41,6 @@ must load them successfully. Canceled RSC prefetches are recorded separately
 from HTTP errors and page errors and require review of the raw navigation events.
 No telemetry ingestion or physical-device acceptance is claimed.
 
-The unfixed production build is a negative control: the brand anchor has a zero
+The historical pre-header-fix build was a negative control: the brand anchor has a zero
 rectangle, and the 320px Projects center hits the fixed YC heading. The geometry
 assertion fails before the normal-click suite can pass.
