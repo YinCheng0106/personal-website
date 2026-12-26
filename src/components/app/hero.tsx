@@ -116,7 +116,7 @@ export function Hero() {
     <section className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 select-none">
       <div
         ref={heroRef}
-        className="mx-auto mb-16 max-w-4xl space-y-8 text-center"
+        className="mx-auto mb-16 max-w-4xl space-y-8 text-center [@media(height<45rem)]:mb-20"
       >
         <h1
           className={`${notoSerifTC.className} text-5xl font-bold sm:text-6xl md:text-7xl`}
@@ -158,6 +158,8 @@ export function Hero() {
           </Button>
         </div>
       </div>
+      {/* Below 45rem the fixed arrow can reach the stacked actions. Reserve
+          5rem inside the section for the 44px link, bounce and focus outline. */}
       {showArrow && (
         <motion.div
           animate={{ y: reducedMotion === false ? [0, 10, 0] : 0 }}
@@ -165,7 +167,7 @@ export function Hero() {
             duration: reducedMotion === false ? 1.5 : 0,
             repeat: reducedMotion === false ? Infinity : 0,
           }}
-          className={`left-1/2 z-30 -translate-x-1/2 motion-reduce:!transform-none ${reducedMotion === null ? "absolute bottom-40 md:bottom-44" : "fixed bottom-8 md:bottom-12"}`}
+          className={`left-1/2 z-30 -translate-x-1/2 motion-reduce:!transform-none [@media(height<45rem)]:absolute! [@media(height<45rem)]:bottom-4! ${reducedMotion === null ? "absolute bottom-40 md:bottom-44" : "fixed bottom-8 md:bottom-12"}`}
         >
           <a
             href="#projects"
