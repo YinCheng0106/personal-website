@@ -1,6 +1,6 @@
 import { validateProjectV2s, type ProjectV2 } from "@/lib/project-v2";
 
-/** Public portfolio content. Legacy YINLA URLs redirect to the canonical product. */
+/** Featured cards follow this order. The full index sorts by title. */
 export const projectV2s: readonly ProjectV2[] = [
   {
     id: "dpip",
@@ -97,48 +97,6 @@ export const projectV2s: readonly ProjectV2[] = [
     ],
   },
   {
-    id: "personal-website",
-    slug: "personal-website",
-    title: "Personal Website",
-    summary:
-      "我用 Next.js 整理作品和技術文章。專案說明跟著原始碼保存，GitHub 暫時無法連線時也能閱讀。",
-    overview: {
-      status: "本站已上線",
-      decision:
-        "文章先通過格式檢查，再由同一份發布清單產生文章頁、RSS 和網站地圖，避免草稿出現在公開索引。",
-    },
-    presentation: {
-      type: "website",
-      language: "TypeScript",
-      color: "blue",
-      featured: false,
-    },
-    lifecycle: "unknown",
-    publicationStatus: "published",
-    attribution: { kind: "individual", name: "YinCheng" },
-    repositories: [
-      {
-        provider: "github",
-        repository: "YinCheng0106/personal-website",
-        isPrimary: true,
-      },
-    ],
-    contributionEvidence: [
-      {
-        label: "無 JavaScript 時的導覽與閱讀（#42）",
-        href: "https://github.com/YinCheng0106/personal-website/pull/42",
-      },
-      {
-        label: "前端資源與版面穩定性（#46）",
-        href: "https://github.com/YinCheng0106/personal-website/pull/46",
-      },
-      {
-        label: "搜尋與分享資訊（#47）",
-        href: "https://github.com/YinCheng0106/personal-website/pull/47",
-      },
-    ],
-  },
-  {
     id: "yinla-bot",
     slug: "yinla-bot",
     title: "YINLA",
@@ -153,7 +111,7 @@ export const projectV2s: readonly ProjectV2[] = [
       type: "bot",
       language: "JavaScript",
       color: "yellow",
-      featured: true,
+      featured: false,
     },
     lifecycle: "unknown",
     publicationStatus: "published",
@@ -271,6 +229,48 @@ export const projectV2s: readonly ProjectV2[] = [
       {
         label: "後端結案紀錄（API #8）",
         href: "https://github.com/YinCheng0106/personai-api/pull/8",
+      },
+    ],
+  },
+  {
+    id: "personal-website",
+    slug: "personal-website",
+    title: "Personal Website",
+    summary:
+      "我用 Next.js 整理作品和技術文章。專案說明跟著原始碼保存，GitHub 暫時無法連線時也能閱讀。",
+    overview: {
+      status: "本站已上線",
+      decision:
+        "文章先通過格式檢查，再由同一份發布清單產生文章頁、RSS 和網站地圖，避免草稿出現在公開索引。",
+    },
+    presentation: {
+      type: "website",
+      language: "TypeScript",
+      color: "blue",
+      featured: true,
+    },
+    lifecycle: "unknown",
+    publicationStatus: "published",
+    attribution: { kind: "individual", name: "YinCheng" },
+    repositories: [
+      {
+        provider: "github",
+        repository: "YinCheng0106/personal-website",
+        isPrimary: true,
+      },
+    ],
+    contributionEvidence: [
+      {
+        label: "無 JavaScript 時的導覽與閱讀（#42）",
+        href: "https://github.com/YinCheng0106/personal-website/pull/42",
+      },
+      {
+        label: "前端資源與版面穩定性（#46）",
+        href: "https://github.com/YinCheng0106/personal-website/pull/46",
+      },
+      {
+        label: "搜尋與分享資訊（#47）",
+        href: "https://github.com/YinCheng0106/personal-website/pull/47",
       },
     ],
   },

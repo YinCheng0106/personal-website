@@ -137,7 +137,7 @@ describe("Project v2 portfolio integration", () => {
     );
   });
 
-  test("presents one featured YINLA product with Bot and Website sources", () => {
+  test("presents one listed YINLA product with Bot and Website sources", () => {
     const project = getProjectBySlug("yinla-bot")!;
     expect(projectV2s.filter(({ id }) => id.startsWith("yinla-"))).toEqual([
       project,
@@ -145,7 +145,7 @@ describe("Project v2 portfolio integration", () => {
     expect(project.id).toBe("yinla-bot");
     expect(project.title).toBe("YINLA");
     expect(project.publicationStatus).toBe("published");
-    expect(project.presentation.featured).toBe(true);
+    expect(project.presentation.featured).toBe(false);
     expect(getProjectBySlug("yinla-bot-website")).toBeUndefined();
     expect(project.attribution?.name).toBe("YINLA-TEAM");
     expect(project.repositories?.map(({ repository }) => repository)).toEqual([
@@ -158,14 +158,13 @@ describe("Project v2 portfolio integration", () => {
     );
   });
 
-  test("features exactly DPIP, PersonAI, QuotaMew, and YINLA", () => {
+  test("features four projects in editorial order", () => {
     expect(
       projects
         .filter((project) => project.presentation.featured)
-        .map((project) => project.title)
-        .sort(),
-    ).toEqual(["DPIP", "PersonAI", "QuotaMew", "YINLA"]);
-    for (const slug of ["personal-website", "iso-countries-utils"]) {
+        .map((project) => project.title),
+    ).toEqual(["DPIP", "PersonAI", "Personal Website", "QuotaMew"]);
+    for (const slug of ["yinla-bot", "iso-countries-utils"]) {
       expect(getProjectBySlug(slug)?.presentation.featured).toBe(false);
     }
   });

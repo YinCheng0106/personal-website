@@ -143,7 +143,7 @@ async function checkProjects(page, path, js) {
             rect.left < box.left ||
             rect.right > box.right + 1 ||
             el.scrollWidth > el.clientWidth + 1 ||
-            (el === title && el.scrollHeight > el.clientHeight + 1)
+            ((el === title || el === summary) && el.scrollHeight > el.clientHeight + 1)
           )
             failed.push([link.pathname, el.tagName, "clipped"]);
         }

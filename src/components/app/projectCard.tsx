@@ -54,7 +54,7 @@ export function ProjectCard({ project, stats }: Props) {
                 </Badge>
               )}
             </div>
-            <CardDescription className="line-clamp-3 text-sm [overflow-wrap:anywhere]">
+            <CardDescription className="text-sm leading-6 [overflow-wrap:anywhere]">
               {project.summary}
             </CardDescription>
           </CardHeader>
@@ -67,14 +67,14 @@ export function ProjectCard({ project, stats }: Props) {
               {stats?.stars !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
                   <Icon icon="mdi:star-outline" aria-hidden="true" />
-                  <span className="sr-only">Stars </span>
+                  <span>Stars </span>
                   {stats.stars}
                 </div>
               )}
               {stats?.forks !== undefined && (
                 <div className="text-muted-foreground flex items-center gap-1">
                   <Icon icon="mdi:source-fork" aria-hidden="true" />
-                  <span className="sr-only">Forks </span>
+                  <span>Forks </span>
                   {stats.forks}
                 </div>
               )}

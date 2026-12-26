@@ -29,15 +29,16 @@ export function ProjectBlock({
         href={link}
         target="_self"
         onFocus={({ currentTarget }) => {
-          // WebKit can defer scrolling a card at the viewport edge by one frame.
+          // A partially visible card can still sit behind the sticky header on Shift+Tab.
           if (!currentTarget.matches(":focus-visible")) return;
           const { top, bottom } = currentTarget.getBoundingClientRect();
-          if (bottom <= 0 || top >= window.innerHeight) {
+          const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+          if (top < inset + 4 || bottom > window.innerHeight - 4) {
             currentTarget.scrollIntoView({ behavior: "instant", block: "center" });
           }
         }}
         className="project-link hover:bg-muted/20 block rounded-sm p-5 transition-[background-color,box-shadow] duration-300 hover:shadow-md"
-        aria-label={`View ${title} ${type}`}
+        aria-label={`查看 ${title} 專案`}
       >
         <div className="flex items-start justify-center gap-4">
           <div className="shrink-0">
@@ -75,7 +76,7 @@ export function ProjectBlock({
                 {type}
               </Badge>
             </div>
-            <p className="text-muted-foreground group-hover:text-foreground line-clamp-3 text-sm md:line-clamp-1 transition-colors duration-150">
+            <p className="text-muted-foreground group-hover:text-foreground text-sm leading-6 transition-colors duration-150">
               {description}
             </p>
           </div>
