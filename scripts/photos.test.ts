@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
-import { decide, publish, start } from "./photos";
+import { decide, publish, replace, start } from "./photos";
 import { decodeInput, encode, inspect, sha } from "./photo-processing";
 import { parsePhotoRecords, publishedPhotos } from "../src/lib/photos";
 
@@ -113,4 +113,48 @@ test("closes a batch over current individual approvals only", async () => {
   await expect(publish(dir, join(root, "changed"))).rejects.toThrow();
   await decide(dir, "reject", id);
   await expect(publish(dir, join(root, "withdrawn"))).rejects.toThrow();
+});
+
+test("keeps links across a new private edition without inheriting approval", async () => {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), "photos-test-"));
+  const dir = join(root, "first"),
+    next = join(root, "replacement"),
+    file = join(root, "one.jpg"),
+    replacement = join(root, "two.jpg");
+  writeFileSync(file, await synthetic());
+  writeFileSync(
+    replacement,
+    await sharp({
+      create: { width: 600, height: 900, channels: 3, background: "#434155" },
+    })
+      .jpeg()
+      .toBuffer(),
+  );
+  await start(dir, [file], true);
+  const [id] = readdirSync(dir)
+    .filter((f) => f.endsWith(".webp"))
+    .map((f) => f.split(".")[0]);
+  const edit = (folder: string) =>
+    writeFileSync(
+      join(folder, id + ".json"),
+      JSON.stringify({ order: 1, alt: "單色直幅" }),
+    );
+  edit(dir);
+  const old = await decide(dir, "prepare", id);
+  await decide(dir, "approve", id, old + ":website+cdn+index");
+  await replace(dir, id, replacement, next);
+  edit(next);
+  const changed = await decide(next, "prepare", id);
+  expect(changed).not.toBe(old);
+  await expect(
+    decide(next, "approve", id, old + ":website+cdn+index"),
+  ).rejects.toThrow();
+  await expect(publish(next, join(root, "unapproved"))).rejects.toThrow();
+  await decide(next, "approve", id, changed + ":website+cdn+index");
+  const dest = join(root, "approved");
+  await publish(next, dest);
+  expect(readdirSync(join(dest, "v1"))).toEqual([id]);
+  await expect(
+    start(join(process.cwd(), "photos-inbox"), [file], true),
+  ).rejects.toThrow();
 });
