@@ -24,8 +24,11 @@ export function pageMetadata({
   imageAlt = title,
   article,
 }: PageInfo): Metadata {
-  const url = siteConfig.url + path;
-  const imageUrl = siteConfig.url + image;
+  // Next serializes an origin-only canonical without a trailing slash.
+  const url = path === "/" ? siteConfig.url : siteConfig.url + path;
+  const images = [
+    { url: siteConfig.url + image, width: 1200, height: 630, alt: imageAlt },
+  ];
   return {
     title: path === "/" ? { absolute: title } : title,
     description,
@@ -43,14 +46,14 @@ export function pageMetadata({
       url,
       siteName: siteConfig.name,
       locale: siteConfig.locale,
-      images: [{ url: imageUrl, width: 1200, height: 630, alt: imageAlt }],
+      images,
       ...(article ? { type: "article", ...article } : { type: "website" }),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [imageUrl],
+      images,
     },
   };
 }

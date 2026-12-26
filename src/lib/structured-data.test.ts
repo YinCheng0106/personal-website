@@ -17,7 +17,7 @@ test("the article author identifies the profile without inventing an edit date",
     updated: undefined,
   };
   const data = blogPosting(post);
-  expect(website.url).toBe("https://yincheng.app/");
+  expect(website.url).toBe("https://yincheng.app");
   expect(data.author["@id"]).toBe(profile.mainEntity["@id"]);
   expect(data.author.url).toBe(profile.url);
   expect(data.mainEntityOfPage["@id"]).toBe(data.url);

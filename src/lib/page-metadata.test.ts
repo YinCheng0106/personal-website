@@ -14,7 +14,7 @@ test("canonical, social cards and RSS share the production origin", () => {
       description: "範例",
       image: "/og",
     });
-    const url = siteConfig.url + path;
+    const url = path === "/" ? siteConfig.url : siteConfig.url + path;
     expect(page.alternates?.canonical).toBe(url);
     expect(page.alternates?.types?.["application/rss+xml"]).toEqual([
       { url: "/rss.xml", title: siteConfig.blog.title },
@@ -31,7 +31,7 @@ test("canonical, social cards and RSS share the production origin", () => {
         },
       ],
     });
-    expect(page.twitter?.images).toEqual(["https://yincheng.app/og"]);
+    expect(page.twitter?.images).toEqual(page.openGraph?.images);
   }
 });
 
@@ -40,7 +40,7 @@ test("sitemap excludes the retired route and only dates editorial content", asyn
   const urls = entries.map(({ url }) => url);
   expect(new Set(urls).size).toBe(entries.length);
   expect(urls).not.toContain("https://yincheng.app/stars");
-  expect(urls).toContain("https://yincheng.app/");
+  expect(urls).toContain("https://yincheng.app");
   expect(entries.filter((entry) => entry.lastModified)).toEqual(
     getAllPostsMeta().map((post) => ({
       url: `${siteConfig.url}/blog/${post.slug}`,
