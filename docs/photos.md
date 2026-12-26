@@ -1,5 +1,8 @@
 # Photography operations
 
+[站主發布指南（繁體中文）](photos-r2.md) covers Cloudflare R2 setup,
+local review, object delivery and withdrawal.
+
 The primary navigation opens `/photos`. A stable fragment such as
 `/photos#p-<id>` belongs to one work. It has no independent canonical,
 social image or sitemap entry. The gallery preserves the owner's sequence,
@@ -87,6 +90,10 @@ out of shared shell history and turn off command tracing. Use
    Never sync the parent, staging area or review folder. Keep the printed
    manifest SHA-256 and verify the export again immediately before any
    separately authorized transfer.
+   Run `inventory "$proof" "$exportDir"` to revalidate the export and print
+   its kind, manifest digest, UTF-8 byte count, cache policy and exact WebP
+   object list. Keep this plan outside both directories. Never upload an
+   example or treat a plan as publication consent.
 6. To edit text or order, repeat preparation and approval of changed
    items and use a fresh export path. For a replacement of the same work,
    run `replace "$proof" "$id" "$replacement" "$newProof"`. This preserves
@@ -118,6 +125,13 @@ Examples use `kind: example`, and Preview uses a separate static
 `/photos/sample/` namespace. Neither is accepted for publication.
 No optimizer allowlist or document CSP change is required.
 
+The 24-photo limit is the initial publication policy. Import, private
+batches and the public schema share `collectionLimit` in `src/lib/photos.ts`.
+Before changing it, measure the actual manifest plus other deployment
+variables ([64 KB combined on Vercel](https://vercel.com/docs/environment-variables)),
+HTML, Flight payload, mobile transfer and viewer quality. Long optional
+fields can exhaust that budget even below 24 photos.
+
 ## Owner provisioning and release checklist
 
 Checked against Cloudflare documentation on 2026-12-27 (Taipei).
@@ -130,6 +144,8 @@ No account usage, storage, hostname or paid plan is assumed.
 2. Confirm the DNS zone belongs to the same account. After separate approval
    connect the provisional `photos.yincheng.app` through [Custom Domains](https://developers.cloudflare.com/r2/buckets/public-buckets/).
    Check TLS, host ownership, no redirect, MIME and edge cache rules.
+   Respect existing headers for browser caching on this hostname. Check
+   for cached 404s after uploads and purge affected URLs if necessary.
    Start with `Cache-Control: public, max-age=300, s-maxage=3600` on WebP.
    Test actual cache behavior and avoid custom cache keys. Never grant
    read access to a staging or originals bucket.
@@ -170,8 +186,9 @@ No account usage, storage, hostname or paid plan is assumed.
 [Standard rates](https://developers.cloudflare.com/r2/pricing/) in USD use
 10 GB-month, 1 million Class A and 10 million Class B monthly free allowances,
 then $4.50 and $0.36 per million operations rounded up. Direct egress is
-free. Storage changes from $0.015 to $0.0185 per GB-month for new subscriptions
-on 2027-01-01 and existing subscriptions on 2027-03-15. For 24 photos at
+free. Pay-as-you-go storage changes from $0.015 to $0.0185 per GB-month
+for new or renewed subscriptions starting 2027-01-01 and existing subscriptions
+on 2027-03-15. Contract pricing applies until renewal. For 24 photos at
 1 MB each, 96 PUTs and 1,000 visits at 22 GETs, even without cache hits the
 increment can fit unused free allowances. Check actual account totals,
 taxes, other services, subscription requirements and rates before activation.
