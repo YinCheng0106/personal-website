@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useScroll, useSpring } from "motion/react";
+import * as motion from "motion/react-m";
+import { useScroll, useSpring } from "motion/react";
 
 export function ReadingProgress() {
   const { scrollYProgress } = useScroll();

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-import { motion } from "motion/react";
+import * as motion from "motion/react-m";
 import { Button } from "@/components/ui/button";
 import { notoSerifTC } from "@/app/fonts";
 import { ChevronDown } from "lucide-react";

@@ -1,3 +1,4 @@
+import { MotionFeatures } from "@/components/app/motion-features";
 import AppHeader from "@/components/app/appHeader";
 import AppFooter from "@/components/app/appFooter";
 
@@ -7,7 +8,7 @@ export default function MainLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <>
+    <MotionFeatures>
       <a
         href="#main-content"
         className="bg-background text-foreground outline-primary fixed top-3 left-3 z-50 -translate-y-[200%] rounded-md px-4 py-2 focus:translate-y-0 focus:outline-2 focus:outline-offset-2"
@@ -23,6 +24,6 @@ export default function MainLayout({
         {children}
       </main>
       <AppFooter />
-    </>
+    </MotionFeatures>
   );
 }

@@ -3,7 +3,8 @@
 import { useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { motion, useReducedMotion, useScroll, useSpring } from "motion/react";
+import * as motion from "motion/react-m";
+import { useReducedMotion, useScroll, useSpring } from "motion/react";
 import { Icon } from "@iconify-icon/react";
 import { notoSerifTC } from "@/app/fonts";
 import { LogoBadge } from "@/components/app/logoBadge";
