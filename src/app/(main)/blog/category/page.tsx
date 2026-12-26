@@ -1,4 +1,4 @@
-import { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 
 import { getAllCategories } from "@/lib/posts";
@@ -10,32 +10,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/blog/category",
   title: "分類",
   description: "依分類瀏覽我的文章",
-  openGraph: {
-    title: "分類",
-    description: "依分類瀏覽我的文章",
-    url: "https://yincheng.app/blog/category",
-    siteName: "YinCheng 部落格",
-    images: [
-      {
-        url: "https://yincheng.app/blog/og",
-        width: 1200,
-        height: 630,
-        alt: "YinCheng 部落格",
-      },
-    ],
-    locale: "zh_TW",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "分類",
-    description: "依分類瀏覽我的文章",
-    images: ["https://yincheng.app/blog/og"],
-  },
-};
+  image: "/blog/og",
+  imageAlt: "YinCheng 部落格",
+});
 
 export default function CategoriesPage() {
   const categories = getAllCategories();

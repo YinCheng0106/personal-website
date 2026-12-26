@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
 import Link from "next/link";
@@ -59,31 +60,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  return {
+  return pageMetadata({
+    path: `/blog/${post.slug}`,
     title: post.title,
     description: post.description,
-    openGraph: {
-      title: post.title,
-      description: post.description,
-      url: `${siteConfig.url}/blog/${slug}`,
-      type: "article",
-      authors: [siteConfig.author],
+    image: `/blog/${post.slug}/og`,
+    article: {
+      authors: [`${siteConfig.url}/about`],
       tags: post.tags,
-      images: [
-        {
-          url: `${siteConfig.url}/blog/${slug}/og`,
-          width: 1200,
-          height: 630,
-          alt: post.title,
-        },
-      ],
+      publishedTime: post.date,
+      modifiedTime: post.updated,
     },
-    twitter: {
-      card: "summary_large_image",
-      title: post.title,
-      description: post.description,
-    },
-  };
+  });
 }
 
 export default async function PostPage({ params }: Props) {

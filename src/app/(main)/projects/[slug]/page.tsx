@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import Image from "next/image";
 import { Metadata } from "next";
@@ -35,37 +36,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const description = project.summary;
-
   return {
-    title: project.title,
-    description,
-    alternates: {
-      canonical: `https://yincheng.app/projects/${project.slug}`,
-    },
-    ...(getProjectRobotsMetadata(project) && {
-      robots: getProjectRobotsMetadata(project),
+    ...pageMetadata({
+      path: `/projects/${project.slug}`,
+      title: project.title,
+      description: project.summary,
+      image: `/projects/${project.slug}/og`,
     }),
-    openGraph: {
-      title: project.title,
-      description,
-      url: `https://yincheng.app/projects/${slug}`,
-      type: "website",
-      images: [
-        {
-          url: `https://yincheng.app/projects/${slug}/og`,
-          width: 1200,
-          height: 630,
-          alt: project.title,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: project.title,
-      description,
-      images: [`https://yincheng.app/projects/${slug}/og`],
-    },
+    robots: getProjectRobotsMetadata(project),
   };
 }
 

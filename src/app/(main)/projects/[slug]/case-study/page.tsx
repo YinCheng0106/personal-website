@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { getPublicCaseStudyBySlug } from "@/lib/case-studies";
-import { siteConfig } from "@/lib/site";
+import { pageMetadata } from "@/lib/page-metadata";
 
 // Read the packaged local article on the server, including in production.
 export const dynamic = "force-dynamic";
@@ -15,30 +15,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = await getPublicCaseStudyBySlug((await params).slug);
   if (!article) notFound();
 
-  const url = `${siteConfig.url}${article.href}`;
-  // Reuse the existing product OG image without introducing article media.
-  const image = `${siteConfig.url}/projects/${article.project.slug}/og`;
-  return {
+  return pageMetadata({
+    path: article.href,
     title: article.title,
     description: article.description,
-    alternates: { canonical: url },
-    openGraph: {
-      title: article.title,
-      description: article.description,
-      url,
-      type: "article",
-      locale: siteConfig.locale,
-      images: [
-        { url: image, width: 1200, height: 630, alt: article.project.title },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: article.title,
-      description: article.description,
-      images: [image],
-    },
-  };
+    image: `/projects/${article.project.slug}/og`,
+    imageAlt: article.project.title,
+    article: {},
+  });
 }
 
 export default async function CaseStudyPage({ params }: Props) {
