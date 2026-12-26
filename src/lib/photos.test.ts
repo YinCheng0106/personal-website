@@ -87,3 +87,16 @@ test("rejects private, incomplete and inconsistent input", () => {
     ).toThrow();
   }
 });
+
+test("requires a matching digest even for an otherwise valid collection", async () => {
+  const { releasePhotos } = await import("./photo-collection");
+  const { createHash } = await import("node:crypto");
+  const raw = JSON.stringify(valid);
+  const pin = createHash("sha256").update(raw).digest("hex");
+  expect(releasePhotos(pin, raw)).toEqual(publishedPhotos(valid));
+  expect(() => releasePhotos(pin, raw + " ")).toThrow();
+  const sample = JSON.stringify({ ...valid, kind: "example" });
+  expect(() =>
+    releasePhotos(createHash("sha256").update(sample).digest("hex"), sample),
+  ).toThrow();
+});
