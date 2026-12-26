@@ -81,7 +81,7 @@ const milestones: Milestone[] = [
     period: "2025",
     title: "加入 Exptech Studio",
     description:
-      "參與團隊的防災資訊服務，從前端介面接觸到 DPIP 的開源協作。",
+      "從前端介面開始，和團隊一起開發防災資訊 App DPIP。",
     image: "/roadmap/exptech-studio.png",
     imageAlt: "Exptech Studio",
     href: "https://exptech.com.tw",

@@ -1,7 +1,7 @@
 // Original, static line drawings. Never interpolate content or remote URLs into SVG.
 const designs = {
   dpip: {
-    category: "開源協作",
+    category: "團隊協作",
     caption: "iOS 天氣小工具與地震報告分享",
     detail: "SwiftUI · WidgetKit · Flutter",
     color: "#9CD6EF",

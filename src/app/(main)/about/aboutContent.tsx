@@ -89,7 +89,7 @@ export function AboutContent() {
               >
                 <CardHeader className="flex flex-inline justify-between">
                   <CardTitle className={`text-2xl font-semibold`}>
-                    開源協作
+                    團隊協作
                   </CardTitle>
                   <div className="flex items-center gap-2">
                     <LogoBadge logo="devicon:flutter" size={24} />
@@ -167,7 +167,7 @@ export function AboutContent() {
                 </CardHeader>
                 <CardContent data-focus-entrance>
                   <p className="text-muted-foreground text-lg">
-                    我寫了 YINLA，讓大家在 Discord 查詢臺灣的生活資訊。一次重複推播的問題，讓我從油價來源一路追到資料庫裡的日期欄位。
+                    我開發並開源了 YINLA，讓大家在 Discord 查詢臺灣的生活資訊。一次重複推播的問題，讓我從油價來源一路追到資料庫裡的日期欄位。
                   </p>
                   <Link href="/projects/yinla-bot/case-study" className="link mt-4 inline-block underline underline-offset-4">
                     YINLA 的油價通知修正
