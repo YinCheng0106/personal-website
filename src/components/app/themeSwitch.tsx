@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useHydrated } from "@/components/use-hydrated";
 import { useTheme } from "next-themes";
@@ -13,6 +14,7 @@ import {
 
 export function ModeToggle() {
   const hydrated = useHydrated();
+  const followingLink = useRef(false);
   const { setTheme } = useTheme();
 
   return (
@@ -33,7 +35,20 @@ export function ModeToggle() {
           <span className="sr-only">切換主題</span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent
+        align="end"
+        onInteractOutside={({ target }) => {
+          if (target instanceof Element && target.closest("a[href]")) {
+            followingLink.current = true;
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          // A link can take focus during the exit animation. Restoring focus
+          // to the trigger then interrupts native fragment scrolling.
+          if (followingLink.current) event.preventDefault();
+          followingLink.current = false;
+        }}
+      >
         <DropdownMenuItem onClick={() => setTheme("light")}>
           淺色
         </DropdownMenuItem>

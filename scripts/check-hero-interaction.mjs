@@ -37,6 +37,71 @@ function measure({ selector, animate }) {
   });
 }
 
+// Radix restores focus after the exit animation. A link activated during
+// that animation must keep its own navigation and sequential focus target.
+async function checkThemeNavigation(page) {
+  const toggle = page.getByRole("button", { name: "切換主題" });
+  await toggle.click();
+  await page.getByRole("menu").waitFor();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() =>
+    document.activeElement?.matches('button[aria-haspopup="menu"]'),
+  );
+
+  // Keep the race window open without changing native scroll behavior.
+  await page.addStyleTag({
+    content:
+      '[role="menu"][data-state="closed"] { animation-duration: 600ms !important }',
+  });
+  await toggle.click();
+  await page.getByRole("menuitem", { name: "深色" }).click();
+  const link = page.locator('.hero-actions a[href="#projects"]');
+  await link.evaluate((el) => {
+    el.addEventListener("click", () => {
+      window.clickedDuringExit = !!document.querySelector(
+        '[role="menu"][data-state="closed"]',
+      );
+    });
+  });
+  await link.click();
+  assert(await page.evaluate(() => window.clickedDuringExit));
+  await page.locator('[role="menu"]').waitFor({ state: "detached" });
+  await page.waitForURL(origin + "/#projects");
+  await page.waitForFunction(
+    () =>
+      Math.abs(
+        document.querySelector("#projects").getBoundingClientRect().top - 96,
+      ) <= 1,
+  );
+  await page.evaluate(() => {
+    document.addEventListener(
+      "focusin",
+      ({ target }) => {
+        requestAnimationFrame(() => {
+          const style = getComputedStyle(target);
+          const box = target.getBoundingClientRect();
+          window.nextStop = {
+            href: target.getAttribute("href"),
+            focused:
+              target.matches(":focus-visible") && style.outlineStyle !== "none",
+            exposed: target.contains(
+              document.elementFromPoint(box.x + box.width / 2, box.y + 8),
+            ),
+          };
+        });
+      },
+      { once: true, capture: true },
+    );
+  });
+  await page.keyboard.press("Tab");
+  await page.waitForFunction(() => window.nextStop);
+  assert.deepEqual(await page.evaluate(() => window.nextStop), {
+    href: "/projects/dpip",
+    focused: true,
+    exposed: true,
+  });
+}
+
 async function check(browser, width, height, mode, index = 1) {
   const engine = browser.browserType().name();
   const enabled = mode !== "disabled";
@@ -74,6 +139,11 @@ async function check(browser, width, height, mode, index = 1) {
     await page.goto(origin + "/");
     if (enabled)
       await page.locator('button[aria-haspopup="menu"]:enabled').waitFor();
+    if (mode === "theme") {
+      await checkThemeNavigation(page);
+      console.log(engine, "theme exit navigation passed");
+      return;
+    }
     const links = page.locator(selector),
       link = links.nth(index);
     assert.deepEqual(
@@ -175,6 +245,10 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
         cases.push([320, height, "pointer"]);
       cases.push(
         [568, 320, "pointer"],
+        [375, 667, "pointer"],
+        [390, 844, "pointer"],
+        [1280, 900, "pointer"],
+        [1280, 900, "theme"],
         [320, 568, "pointer", 0],
         [320, 568, "pointer", 2],
       );
