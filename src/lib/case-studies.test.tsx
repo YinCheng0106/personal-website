@@ -150,7 +150,14 @@ describe("trusted Case Study infrastructure", () => {
     expect(metadata.twitter).toMatchObject({
       title: article.title,
       description: article.description,
-      images: ["https://yincheng.app/projects/dpip/og"],
+      images: [
+        {
+          url: "https://yincheng.app/projects/dpip/og",
+          width: 1200,
+          height: 630,
+          alt: "DPIP",
+        },
+      ],
     });
   });
 
@@ -223,7 +230,14 @@ describe("trusted Case Study infrastructure", () => {
     expect(metadata.twitter).toMatchObject({
       title: article.title,
       description: article.description,
-      images: ["https://yincheng.app/projects/personai-api/og"],
+      images: [
+        {
+          url: "https://yincheng.app/projects/personai-api/og",
+          width: 1200,
+          height: 630,
+          alt: "PersonAI",
+        },
+      ],
     });
     expect(
       renderToStaticMarkup(
@@ -314,7 +328,14 @@ describe("trusted Case Study infrastructure", () => {
       card: "summary_large_image",
       title: article.title,
       description: article.description,
-      images: ["https://yincheng.app/projects/yinla-bot/og"],
+      images: [
+        {
+          url: "https://yincheng.app/projects/yinla-bot/og",
+          width: 1200,
+          height: 630,
+          alt: "YINLA",
+        },
+      ],
     });
     expect(
       renderToStaticMarkup(
@@ -679,7 +700,12 @@ describe("trusted Case Study infrastructure", () => {
     expect(metadata.twitter?.title).toBe(article.title);
     expect(metadata.twitter?.description).toBe(article.description);
     expect(metadata.twitter?.images).toEqual([
-      "https://yincheng.app/projects/quotamew/og",
+      {
+        url: "https://yincheng.app/projects/quotamew/og",
+        width: 1200,
+        height: 630,
+        alt: "QuotaMew",
+      },
     ]);
     const page = await CaseStudyPage({
       params: Promise.resolve({ slug: pilot.slug }),

@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Omit build timestamps. Only articles have a known editorial date.
   const staticRoutes: MetadataRoute.Sitemap = [
-    "/",
+    "",
     "/blog",
     "/blog/category",
     "/blog/tag",

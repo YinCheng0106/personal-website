@@ -10,7 +10,7 @@ export const website = {
   "@type": "WebSite",
   "@id": `${base}/#website`,
   name: siteConfig.name,
-  url: `${base}/`,
+  url: base,
 };
 
 const author = {

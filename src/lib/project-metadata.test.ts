@@ -39,9 +39,7 @@ describe("project detail metadata", () => {
           alt: project.title,
         },
       ]);
-      expect(metadata.twitter?.images).toEqual([
-        `https://yincheng.app/projects/${project.slug}/og`,
-      ]);
+      expect(metadata.twitter?.images).toEqual(metadata.openGraph?.images);
       expect(metadata.robots).toBeUndefined();
     }
   });
