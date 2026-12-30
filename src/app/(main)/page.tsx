@@ -2,6 +2,7 @@ import { JsonLd } from "@/components/app/jsonLd";
 import { website } from "@/lib/structured-data";
 import { pageMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site";
+import { QuietTerrain } from "@/components/app/quietTerrain";
 import { Hero } from "@/components/app/hero";
 import { ProjectSection } from "@/components/app/projectSection";
 
@@ -19,6 +20,7 @@ export default function Home() {
   return (
     <div>
       <JsonLd data={website} />
+      <QuietTerrain />
       <Hero />
       <ProjectSection />
     </div>
